@@ -10,8 +10,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { BookOpen, ExternalLink, ImageOff, Search } from 'lucide-react';
+import { BookOpen, ExternalLink, ImageOff, Search, Trash2 } from 'lucide-react';
 import ShelfButton from './ShelfButton';
+import { useShelf } from '../../context/ShelfContext';
+import { useRemoveBook } from './useRemoveBook';
 import BookCover from './BookCover';
 import { ProgressBar, StarRating } from '../ui';
 import { api } from '../../lib/api';
@@ -137,6 +139,10 @@ export function SpineSource({ spine, className }) {
 /** Hover/focus card with the real cover, details, source and shelf actions. */
 export function BookOnShelf({ entry, children, onProgress, className }) {
   const { book } = entry;
+  const { statusOf, customShelves, toggleCustom } = useShelf();
+  const removeBook = useRemoveBook();
+  // On a custom shelf the button takes the book out of that collection; elsewhere, off your bookshelf.
+  const collection = entry.collectionId ? customShelves.find((s) => s._id === entry.collectionId) : null;
   return (
     <div className={cn('group/book relative', className)}>
       {children}
@@ -168,6 +174,15 @@ export function BookOnShelf({ entry, children, onProgress, className }) {
               {hasPhoto(book) ? 'Wrong image? Fix it' : 'Add a spine photo'}
             </Link>
           </div>
+          {(collection || statusOf(book.olId)) && (
+            <button
+              type="button"
+              onClick={() => (collection ? toggleCustom(collection, book) : removeBook(book))}
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-cocoa/20 py-1.5 text-[12.5px] font-medium text-cocoa-700 transition hover:border-cocoa/40 hover:bg-cocoa-100"
+            >
+              <Trash2 className="size-3.5" /> {collection ? 'Remove from this shelf' : 'Remove from shelf'}
+            </button>
+          )}
           {onProgress && entry.status === 'reading' && entry._id && (
             <button type="button" onClick={() => onProgress(entry)} className="btn-soft btn-sm mt-2.5 w-full">
               <BookOpen className="size-3.5" /> Update progress

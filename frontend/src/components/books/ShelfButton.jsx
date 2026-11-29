@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BookCheck, BookMarked, BookOpen, BookX, Check, ChevronDown, FolderPlus, Plus, Trash2 } from 'lucide-react';
 import Popover, { MenuDivider, MenuItem, MenuLabel } from '../ui/Popover';
 import { useShelf } from '../../context/ShelfContext';
-import { useConfirm } from '../../context/ConfirmContext';
+import { useRemoveBook } from './useRemoveBook';
 import { useToast } from '../../context/ToastContext';
 import { cn, SHELVES } from '../../lib/utils';
 import { Spinner } from '../ui';
@@ -11,8 +11,8 @@ const STATUS_ICONS = { reading: BookOpen, read: BookCheck, want: BookMarked, dnf
 
 /** The shelf menu body: default shelves, custom shelves, remove. */
 function ShelfMenu({ book, close }) {
-  const { statusOf, setStatus, removeFromShelves, customShelves, toggleCustom, createShelf } = useShelf();
-  const confirm = useConfirm();
+  const { statusOf, setStatus, customShelves, toggleCustom, createShelf } = useShelf();
+  const removeBook = useRemoveBook();
   const toast = useToast();
   const status = statusOf(book.olId);
   const [newName, setNewName] = useState('');
@@ -23,15 +23,9 @@ function ShelfMenu({ book, close }) {
     if (s !== status) await setStatus(book, s).catch(() => {});
   };
 
-  const remove = async () => {
+  const remove = () => {
     close();
-    const ok = await confirm({
-      title: 'Remove from your shelves?',
-      message: `“${book.title}” and its reading progress will be removed from your bookshelf. Your review (if any) is kept.`,
-      confirmLabel: 'Remove',
-      danger: true,
-    });
-    if (ok) removeFromShelves(book);
+    removeBook(book);
   };
 
   const create = async (e) => {

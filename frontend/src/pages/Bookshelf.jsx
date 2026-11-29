@@ -10,6 +10,7 @@ import { authorLine, formatDate, pluralize, SHELVES } from '../lib/utils';
 import BookCover from '../components/books/BookCover';
 import ShelfButton from '../components/books/ShelfButton';
 import AddBooksModal from '../components/books/AddBooksModal';
+import { useRemoveBook } from '../components/books/useRemoveBook';
 import { useSpineLookups } from '../components/books/SpineBooks';
 import { Bookcase, Compartment } from '../components/books/Bookcase';
 import { CandleJar, CatOnBooks, DaisyVase, FramedPrint, Globe, JarBouquet, LyingBooks, TrailingPlant, UprightSpines } from '../components/decor/ShelfDecor';
@@ -93,6 +94,9 @@ function ShelfNameModal({ open, onClose, initial = '', onSubmit, title }) {
 
 function ShelfRow({ entry, onProgress }) {
   const { book } = entry;
+  const { statusOf, customShelves, toggleCustom } = useShelf();
+  const removeBook = useRemoveBook();
+  const collection = entry.collectionId ? customShelves.find((s) => s._id === entry.collectionId) : null;
   return (
     <div className="card flex items-center gap-4 p-3 pr-4 transition hover:shadow-lift sm:gap-5">
       <Link to={`/book/${book.olId}`}><BookCover book={book} size="S" className="w-12 sm:w-14" /></Link>
@@ -108,6 +112,17 @@ function ShelfRow({ entry, onProgress }) {
       <div className="hidden w-24 lg:block">{entry.myRating ? <StarRating value={entry.myRating} size="sm" /> : <span className="text-[13px] text-cocoa-300">Not rated</span>}</div>
       <div className="hidden w-28 text-[13px] text-cocoa-400 sm:block">{formatDate(entry.status === 'read' ? entry.finishedAt || entry.createdAt : entry.createdAt)}</div>
       <ShelfButton book={book} variant="icon" />
+      {(collection || statusOf(book.olId)) && (
+        <button
+          type="button"
+          onClick={() => (collection ? toggleCustom(collection, book) : removeBook(book))}
+          className="icon-btn size-8 shrink-0"
+          aria-label={`Remove ${book.title} from ${collection ? 'this shelf' : 'your bookshelf'}`}
+          title={collection ? 'Remove from this shelf' : 'Remove from shelf'}
+        >
+          <Trash2 className="size-4" />
+        </button>
+      )}
     </div>
   );
 }
@@ -126,7 +141,8 @@ function CustomCompartment({ shelf, query, view, onRename, onDelete, onProgress 
   const { version } = useShelf();
   const { data, loading, error, reload } = useApi(`/custom-shelves/${shelf._id}/books?${query}`, [version]);
   useSpineLookups(data?.entries, reload);
-  const entries = data?.entries || [];
+  // Tag each book with this collection so its card can remove it from here.
+  const entries = (data?.entries || []).map((e) => ({ ...e, collectionId: shelf._id }));
 
   if (view === 'list') return <ListSection title={shelf.name} entries={entries} onProgress={onProgress} />;
   if (error) return <div className="bookcase-panel p-6"><ErrorState error={error} onRetry={reload} /></div>;

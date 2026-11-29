@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, Calendar, FileText, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, Calendar, FileText, Trash2, Users } from 'lucide-react';
 import { useApi } from '../lib/useApi';
 import { api } from '../lib/api';
 import { useShelf } from '../context/ShelfContext';
@@ -9,6 +9,7 @@ import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import BookCover from '../components/books/BookCover';
 import ShelfButton from '../components/books/ShelfButton';
+import { useRemoveBook } from '../components/books/useRemoveBook';
 import ReviewForm from '../components/books/ReviewForm';
 import ReviewCard from '../components/books/ReviewCard';
 import SpinePanel from '../components/books/SpinePanel';
@@ -67,6 +68,7 @@ export default function BookDetail() {
   const { version, statusOf, openProgress, bump } = useShelf();
   const confirm = useConfirm();
   const toast = useToast();
+  const removeBook = useRemoveBook();
   const detail = useApi(`/books/${olId}`, [version]);
   const [sort, setSort] = useState('recent');
   const reviews = useApi(`/reviews/book/${olId}?sort=${sort}`, [version]);
@@ -130,6 +132,9 @@ export default function BookDetail() {
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <ShelfButton book={book} />
+            {status && (
+              <button type="button" className="btn-ghost" onClick={() => removeBook(book)}><Trash2 className="size-4" /> Remove from shelf</button>
+            )}
             {status === 'reading' && (
               <button type="button" className="btn-secondary" onClick={() => openProgress(book)}><BookOpen className="size-4" /> Update progress</button>
             )}
