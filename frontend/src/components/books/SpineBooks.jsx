@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { BookOpen, ExternalLink, ImageOff, Search, Trash2 } from 'lucide-react';
 import ShelfButton from './ShelfButton';
+import RereadCheckbox from './RereadCheckbox';
 import { useShelf } from '../../context/ShelfContext';
 import { useRemoveBook } from './useRemoveBook';
 import BookCover from './BookCover';
@@ -164,6 +165,7 @@ export function BookOnShelf({ entry, children, onProgress, className }) {
             </div>
             <ShelfButton book={book} variant="icon" />
           </div>
+          <RereadCheckbox book={book} className="mt-2.5 flex text-[13px]" />
           <div className="mt-2 border-t border-cocoa/10 pt-2">
             {hasPhoto(book) ? <SpineSource spine={book.spine} /> : (
               <p className="text-[11.5px] text-cocoa-400">

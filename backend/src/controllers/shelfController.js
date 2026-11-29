@@ -23,6 +23,7 @@ export function serializeEntry(entry, ratingsByBook = new Map()) {
     progress,
     startedAt: e.startedAt,
     finishedAt: e.finishedAt,
+    reread: Boolean(e.reread),
     createdAt: e.createdAt,
     updatedAt: e.updatedAt,
     myRating: ratingsByBook.get(String(e.book?._id)) ?? null,
@@ -117,11 +118,11 @@ export async function listShelf(req, res) {
 /** Lightweight map of olId → shelf entry so the UI can show shelf state everywhere. */
 export async function shelfIndex(req, res) {
   const [entries, shelves] = await Promise.all([
-    UserBook.find({ user: req.user._id }, 'status book').populate('book', 'olId'),
+    UserBook.find({ user: req.user._id }, 'status book reread').populate('book', 'olId'),
     CustomShelf.find({ user: req.user._id }, 'name books.book').populate('books.book', 'olId'),
   ]);
   res.json({
-    entries: entries.filter((e) => e.book).map((e) => ({ _id: e._id, olId: e.book.olId, status: e.status })),
+    entries: entries.filter((e) => e.book).map((e) => ({ _id: e._id, olId: e.book.olId, status: e.status, reread: Boolean(e.reread) })),
     customShelves: shelves.map((s) => ({ _id: s._id, name: s.name, count: s.books.length, olIds: s.books.map((b) => b.book?.olId).filter(Boolean) })),
   });
 }
@@ -199,7 +200,7 @@ export async function addToShelf(req, res) {
 /** Updates status, progress and dates of a shelf entry. */
 export async function updateEntry(req, res) {
   const entry = await findOwnEntry(req);
-  const { status, currentPage, totalPages, startedAt, finishedAt } = req.body || {};
+  const { status, currentPage, totalPages, startedAt, finishedAt, reread } = req.body || {};
   const prevStatus = entry.status;
   const prevPage = entry.currentPage;
 
@@ -229,6 +230,10 @@ export async function updateEntry(req, res) {
     throw badRequest('The finish date cannot be before the start date');
   }
   if (entry.status === 'read' && !entry.finishedAt) entry.finishedAt = new Date();
+  if (reread !== undefined) {
+    if (typeof reread !== 'boolean') throw badRequest('Reread must be true or false');
+    entry.reread = reread;
+  }
 
   await entry.save();
 

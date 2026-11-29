@@ -10,6 +10,7 @@ import { authorLine, formatDate, pluralize, SHELVES } from '../lib/utils';
 import BookCover from '../components/books/BookCover';
 import ShelfButton from '../components/books/ShelfButton';
 import AddBooksModal from '../components/books/AddBooksModal';
+import RereadCheckbox from '../components/books/RereadCheckbox';
 import { useRemoveBook } from '../components/books/useRemoveBook';
 import { useSpineLookups } from '../components/books/SpineBooks';
 import { Bookcase, Compartment } from '../components/books/Bookcase';
@@ -109,6 +110,7 @@ function ShelfRow({ entry, onProgress }) {
           </button>
         )}
       </div>
+      <RereadCheckbox book={book} className="shrink-0 text-[13px]" />
       <div className="hidden w-24 lg:block">{entry.myRating ? <StarRating value={entry.myRating} size="sm" /> : <span className="text-[13px] text-cocoa-300">Not rated</span>}</div>
       <div className="hidden w-28 text-[13px] text-cocoa-400 sm:block">{formatDate(entry.status === 'read' ? entry.finishedAt || entry.createdAt : entry.createdAt)}</div>
       <ShelfButton book={book} variant="icon" />

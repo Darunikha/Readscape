@@ -75,6 +75,7 @@ export async function shelfBooks(req, res) {
       _id: e?._id || null,
       shelfItem: true,
       status: e?.status || null,
+      reread: Boolean(e?.reread),
       currentPage: e?.currentPage || 0,
       totalPages,
       progress: e?.status === 'read' ? 100 : e && totalPages ? Math.round((e.currentPage / totalPages) * 100) : 0,

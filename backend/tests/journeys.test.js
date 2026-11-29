@@ -227,3 +227,27 @@ test('DNF shelf: keeps the page you stopped at and never counts towards the goal
   assert.equal(back.body.entry.status, 'reading', 'can be picked up again');
   await api().delete(`/api/shelf/${id}`).set(auth(alice));
 });
+
+test('reread tick box: saved per reader and kept when the shelf changes', async () => {
+  const add = await api().post('/api/shelf').set(auth(alice)).send({ book: BOOK2, status: 'read' });
+  const id = add.body.entry._id;
+  assert.equal(add.body.entry.reread, false);
+
+  const bad = await api().patch(`/api/shelf/${id}`).set(auth(alice)).send({ reread: 'yes' });
+  assert.equal(bad.status, 400);
+
+  const ticked = await api().patch(`/api/shelf/${id}`).set(auth(alice)).send({ reread: true });
+  assert.equal(ticked.body.entry.reread, true);
+  const index = await api().get('/api/shelf/index').set(auth(alice));
+  assert.equal(index.body.entries.find((e) => e.olId === BOOK2.olId).reread, true);
+
+  const moved = await api().patch(`/api/shelf/${id}`).set(auth(alice)).send({ status: 'reading' });
+  assert.equal(moved.body.entry.reread, true, 'tick survives a shelf change');
+
+  const other = await api().patch(`/api/shelf/${id}`).set(auth(bob)).send({ reread: false });
+  assert.equal(other.status, 404, "another reader can't change it");
+
+  const unticked = await api().patch(`/api/shelf/${id}`).set(auth(alice)).send({ reread: false });
+  assert.equal(unticked.body.entry.reread, false);
+  await api().delete(`/api/shelf/${id}`).set(auth(alice));
+});

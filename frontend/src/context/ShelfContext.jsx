@@ -60,7 +60,7 @@ export function ShelfProvider({ children }) {
       const { entry, unchanged } = existing
         ? await api.patch(`/shelf/${existing._id}`, { status }).then((r) => ({ entry: r.entry }))
         : await api.post('/shelf', { book: bookSummary(book), status });
-      setEntries((m) => ({ ...m, [book.olId]: { _id: entry._id, olId: book.olId, status: entry.status } }));
+      setEntries((m) => ({ ...m, [book.olId]: { _id: entry._id, olId: book.olId, status: entry.status, reread: entry.reread } }));
       if (!unchanged) {
         toast.success(existing ? `Moved to ${SHELVES[status].label}` : `Added to ${SHELVES[status].label}`);
         celebrate(book, existing ? `Moved to ${SHELVES[status].label}` : `Added to ${SHELVES[status].label}`, status);
@@ -80,6 +80,19 @@ export function ShelfProvider({ children }) {
       await api.del(`/shelf/${existing._id}`);
       setEntries((m) => { const n = { ...m }; delete n[book.olId]; return n; });
       toast.info(`Removed “${book.title}” from your shelves`);
+      bump();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  }, [entries, toast, bump]);
+
+  const toggleReread = useCallback(async (book) => {
+    const existing = entries[book.olId];
+    if (!existing) return;
+    try {
+      const { entry } = await api.patch(`/shelf/${existing._id}`, { reread: !existing.reread });
+      setEntries((m) => ({ ...m, [book.olId]: { _id: entry._id, olId: book.olId, status: entry.status, reread: entry.reread } }));
+      toast.success(entry.reread ? `Marked “${book.title}” as a reread` : `Removed the reread tick from “${book.title}”`);
       bump();
     } catch (err) {
       toast.error(err.message);
@@ -124,7 +137,7 @@ export function ShelfProvider({ children }) {
   const onEntryChanged = useCallback((entry) => {
     // Choosing DNF in the progress window gets the same send-off as the shelf menu.
     if (entry.status === 'dnf' && entries[entry.book.olId]?.status !== 'dnf') celebrate(entry.book, `Moved to ${SHELVES.dnf.label}`, 'dnf');
-    setEntries((m) => ({ ...m, [entry.book.olId]: { _id: entry._id, olId: entry.book.olId, status: entry.status } }));
+    setEntries((m) => ({ ...m, [entry.book.olId]: { _id: entry._id, olId: entry.book.olId, status: entry.status, reread: entry.reread } }));
     bump();
   }, [bump, entries, celebrate]);
 
@@ -134,13 +147,14 @@ export function ShelfProvider({ children }) {
     customShelves,
     version,
     setStatus,
+    toggleReread,
     removeFromShelves,
     toggleCustom,
     createShelf,
     refreshIndex,
     openProgress,
     bump,
-  }), [entries, customShelves, version, setStatus, removeFromShelves, toggleCustom, createShelf, refreshIndex, openProgress, bump]);
+  }), [entries, customShelves, version, setStatus, toggleReread, removeFromShelves, toggleCustom, createShelf, refreshIndex, openProgress, bump]);
 
   return (
     <ShelfContext.Provider value={value}>

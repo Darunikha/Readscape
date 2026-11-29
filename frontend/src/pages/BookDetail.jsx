@@ -9,6 +9,7 @@ import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import BookCover from '../components/books/BookCover';
 import ShelfButton from '../components/books/ShelfButton';
+import RereadCheckbox from '../components/books/RereadCheckbox';
 import { useRemoveBook } from '../components/books/useRemoveBook';
 import ReviewForm from '../components/books/ReviewForm';
 import ReviewCard from '../components/books/ReviewCard';
@@ -142,6 +143,7 @@ export default function BookDetail() {
               <button type="button" className="btn-secondary" onClick={() => openProgress(book)}><Calendar className="size-4" /> Edit reading dates</button>
             )}
           </div>
+          <RereadCheckbox book={book} className="mt-4 flex" />
           {detail.data.myEntry?.status === 'read' && detail.data.myEntry.finishedAt && (
             <p className="mt-3 text-sm text-cocoa-400">You finished this on {formatDate(detail.data.myEntry.finishedAt)}</p>
           )}

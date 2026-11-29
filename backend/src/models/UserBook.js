@@ -12,6 +12,7 @@ const userBookSchema = new mongoose.Schema(
     totalPages: { type: Number, default: null, min: 1 },
     startedAt: { type: Date, default: null },
     finishedAt: { type: Date, default: null },
+    reread: { type: Boolean, default: false }, // ticked by the reader
   },
   { timestamps: true },
 );

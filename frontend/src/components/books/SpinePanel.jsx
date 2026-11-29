@@ -174,7 +174,8 @@ export default function SpinePanel({ olId }) {
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <Skeleton className="h-48 rounded-2xl" />;
-  const { spine = {}, edition } = data;
+  const spine = data.spine || {}; // may be null for books never checked
+  const { edition } = data;
   const photo = hasPhoto({ spine });
 
   return (
