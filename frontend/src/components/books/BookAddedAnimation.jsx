@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Flame } from 'lucide-react';
 import BookCover from './BookCover';
+import BurningBook from './BurningBook';
 
 /*
  * A 3D book that spins once in the middle of the screen when a book is added to
@@ -18,16 +19,34 @@ const PAGES = 'repeating-linear-gradient(90deg, #f6ead2 0 2px, #e9d8b8 2px 3px)'
 const PAGES_V = 'repeating-linear-gradient(0deg, #f6ead2 0 2px, #e9d8b8 2px 3px)';
 
 export const ANIMATION_MS = 2300;
+export const BURN_MS = 2900;
 
 export default function BookAddedAnimation({ event, onDone }) {
+  const burning = event?.status === 'dnf';
+
   useEffect(() => {
     if (!event) return undefined;
-    const t = setTimeout(onDone, ANIMATION_MS);
+    const t = setTimeout(onDone, burning ? BURN_MS : ANIMATION_MS);
     return () => clearTimeout(t);
-  }, [event, onDone]);
+  }, [event, onDone, burning]);
 
   if (!event) return null;
   const { book, label } = event;
+
+  if (burning) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[75] flex items-center justify-center" role="status" aria-live="polite">
+        <div className="absolute inset-0 animate-[book-veil_2.9s_ease-in-out_both] bg-[radial-gradient(circle_at_center,rgb(40_26_22/0.82),rgb(40_26_22/0.4)_70%)]" />
+        <div className="relative flex animate-[book-pop_2.9s_cubic-bezier(0.2,0.8,0.2,1)_both] flex-col items-center gap-9">
+          <BurningBook book={book} />
+          <div className="flex items-center gap-2 rounded-full border border-cocoa/10 bg-oat-50 px-4 py-2 text-sm font-medium text-cocoa-800 shadow-lift">
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-cocoa text-oat-50"><Flame className="size-3" strokeWidth={2.5} /></span>
+            {label}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[75] flex items-center justify-center" role="status" aria-live="polite">

@@ -22,10 +22,10 @@ export function ShelfProvider({ children }) {
   const [progressEntry, setProgressEntry] = useState(null);
   const [addedEvent, setAddedEvent] = useState(null);
 
-  /** Plays the spinning-book animation (skipped for people who prefer reduced motion). */
-  const celebrate = useCallback((book, label) => {
+  /** Plays the shelf animation: a spinning book, or a burning one for DNF (skipped for reduced motion). */
+  const celebrate = useCallback((book, label, status) => {
     try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch { /* ignore */ }
-    const start = () => setAddedEvent({ id: Date.now(), book, label });
+    const start = () => setAddedEvent({ id: Date.now(), book, label, status });
     if (!book.coverId) { start(); return; }
     // Wait (briefly) for the cover so the spinning book never shows a blank face.
     let started = false;
@@ -63,7 +63,7 @@ export function ShelfProvider({ children }) {
       setEntries((m) => ({ ...m, [book.olId]: { _id: entry._id, olId: book.olId, status: entry.status } }));
       if (!unchanged) {
         toast.success(existing ? `Moved to ${SHELVES[status].label}` : `Added to ${SHELVES[status].label}`);
-        celebrate(book, existing ? `Moved to ${SHELVES[status].label}` : `Added to ${SHELVES[status].label}`);
+        celebrate(book, existing ? `Moved to ${SHELVES[status].label}` : `Added to ${SHELVES[status].label}`, status);
         bump();
       }
       return entry;
@@ -122,9 +122,11 @@ export function ShelfProvider({ children }) {
   }, [toast]);
 
   const onEntryChanged = useCallback((entry) => {
+    // Choosing DNF in the progress window gets the same send-off as the shelf menu.
+    if (entry.status === 'dnf' && entries[entry.book.olId]?.status !== 'dnf') celebrate(entry.book, `Moved to ${SHELVES.dnf.label}`, 'dnf');
     setEntries((m) => ({ ...m, [entry.book.olId]: { _id: entry._id, olId: entry.book.olId, status: entry.status } }));
     bump();
-  }, [bump]);
+  }, [bump, entries, celebrate]);
 
   const value = useMemo(() => ({
     entries,
