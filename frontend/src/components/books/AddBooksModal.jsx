@@ -20,10 +20,18 @@ export default function AddBooksModal({ open, onClose, initialStatus = 'want' })
   const [q, setQ] = useState('');
   const [target, setTarget] = useState(initialStatus);
   const [busy, setBusy] = useState(null);
-  const dq = useDebounced(q.trim(), 400);
+  const dq = useDebounced(q.trim(), 700); // wait for a pause in typing so the catalogue isn't flooded
   const { data, loading, error, reload } = useApi(open && dq.length >= 2 ? `/books/search?q=${encodeURIComponent(dq)}` : null);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => { if (open) { setTarget(initialStatus); setQ(''); } }, [open, initialStatus]);
+
+  useEffect(() => {
+    setSlow(false);
+    if (!loading) return undefined;
+    const t = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(t);
+  }, [loading, dq]);
 
   const place = async (book) => {
     setBusy(book.olId);
@@ -49,7 +57,10 @@ export default function AddBooksModal({ open, onClose, initialStatus = 'want' })
           ) : error ? (
             <ErrorState error={error} onRetry={reload} />
           ) : loading && !data ? (
-            <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
+            <div className="space-y-3">
+              {slow && <p className="text-center text-sm text-cocoa-500" role="status">The book catalogue is slow right now — still searching, hang on…</p>}
+              {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+            </div>
           ) : !data?.books.length ? (
             <p className="py-10 text-center text-cocoa-400">No books found for “{dq}”.</p>
           ) : (

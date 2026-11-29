@@ -12,23 +12,56 @@ const SEARCH_FIELDS = [
 const cache = new Map();
 const MAX_CACHE_ENTRIES = 500;
 
+const TIMEOUT_MS = 25000; // Open Library can be very slow at times
+const SECOND_TRY_AFTER_MS = 7000;
+
+/**
+ * Fetch that tolerates a flaky catalogue: if there's no answer after a few
+ * seconds (or the request fails), a second request is sent and whichever
+ * answers first wins.
+ */
+function patientFetch(url, init) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let started = 0;
+    let pending = 0;
+    let timer;
+    const start = () => {
+      started += 1;
+      pending += 1;
+      fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) })
+        .then((res) => {
+          if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
+          if (!settled) { settled = true; clearTimeout(timer); resolve(res); }
+        })
+        .catch((err) => {
+          pending -= 1;
+          if (settled) return;
+          if (started < 2) { clearTimeout(timer); start(); } else if (pending === 0) { settled = true; reject(err); }
+        });
+    };
+    start();
+    timer = setTimeout(() => { if (!settled && started < 2) start(); }, SECOND_TRY_AFTER_MS);
+  });
+}
+
 async function olFetch(path, ttlMs = 10 * 60 * 1000) {
   const hit = cache.get(path);
   if (hit && hit.expires > Date.now()) return hit.data;
 
   let res;
+  let data;
   try {
-    res = await fetch(BASE + path, {
+    res = await patientFetch(BASE + path, {
       headers: { 'User-Agent': 'Readscape/1.0 (personal book tracking app)', Accept: 'application/json' },
-      signal: AbortSignal.timeout(12000),
     });
+    if (res.ok) data = await res.json();
   } catch {
-    throw new HttpError(502, 'Could not reach the book catalogue. Please try again shortly.');
+    throw new HttpError(502, 'The book catalogue (Open Library) isn’t responding right now. Please try again shortly.');
   }
   if (res.status === 404) throw new HttpError(404, 'Book not found');
   if (!res.ok) throw new HttpError(502, 'The book catalogue is unavailable right now.');
 
-  const data = await res.json();
   if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value);
   cache.set(path, { data, expires: Date.now() + ttlMs });
   return data;
