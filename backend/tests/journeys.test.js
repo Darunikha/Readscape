@@ -273,3 +273,30 @@ test('achievements unlock from real reading data and need a login', async () => 
   await api().delete(`/api/shelf/${add.body.entry._id}`).set(auth(bob));
   assert.equal((await get())['first-chapter'].unlocked, false, 'recalculated after removal');
 });
+
+test('backup: export without secrets, restore into a new account, safe to repeat', async () => {
+  await api().post('/api/shelf').set(auth(alice)).send({ book: BOOK, status: 'read' });
+  await api().put(`/api/reviews/book/${BOOK.olId}`).set(auth(alice)).send({ rating: 4, body: 'Kept safe.' });
+  const shelf = await api().post('/api/custom-shelves').set(auth(alice)).send({ name: 'Keepers' });
+  await api().post(`/api/custom-shelves/${shelf.body.shelf._id}/books`).set(auth(alice)).send({ book: BOOK2 });
+
+  assert.equal((await api().get('/api/backup')).status, 401);
+  const backup = (await api().get('/api/backup').set(auth(alice))).body;
+  assert.equal(backup.app, 'readscape');
+  assert.ok(!JSON.stringify(backup).includes('password'), 'no password data');
+  assert.ok(!JSON.stringify(backup).includes('alice@example.com'), 'no email');
+
+  const fresh = (await api().post('/api/auth/register').send({ username: 'restored', email: 'r@example.com', password: 'password123' })).body.token;
+  for (let i = 0; i < 2; i += 1) {
+    const res = await api().post('/api/backup').set(auth(fresh)).send(backup);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.restored.shelf, backup.shelf.length);
+  }
+  const copy = (await api().get('/api/backup').set(auth(fresh))).body;
+  assert.deepEqual(copy.shelf, backup.shelf, 'shelves and original dates match, with no duplicates');
+  assert.deepEqual(copy.reviews, backup.reviews);
+  assert.deepEqual(copy.customShelves, backup.customShelves);
+  assert.deepEqual(copy.challenges, backup.challenges);
+
+  assert.equal((await api().post('/api/backup').set(auth(fresh)).send({ hello: 'world' })).status, 400);
+});

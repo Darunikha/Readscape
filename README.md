@@ -131,6 +131,18 @@ Add these to `backend/.env` (all three have free tiers; without `GEMINI_API_KEY`
 
 Optional tuning: `SPINE_DAILY_LIMIT` (books processed per day, default 80), `SERPAPI_RESERVE` (searches kept spare each month, default 10), `GEMINI_MODEL`.
 
+## Backing up your library
+
+**Backup file (easiest).** Go to **Profile → Back up your library → Download backup**. The file holds your shelves, progress, reviews, custom shelves, goals and profile (never your password). Keep a copy somewhere other than this computer. **Restore** loads it into your account, or a new one; it adds and updates but never deletes.
+
+**Online database (MongoDB Atlas, free tier).** This keeps the live database off your laptop.
+
+1. Create a free cluster at [mongodb.com/atlas](https://www.mongodb.com/atlas), add a database user with a strong password, and allow your IP address under *Network Access*.
+2. Choose *Connect → Drivers* and copy the connection string, putting your password into it.
+3. Add it to `backend/.env` as `ATLAS_URI=...` (never commit or share it).
+4. Stop the app, then run `npm run copy-to-atlas`. It only reads your local data.
+5. Set `MONGO_URI` in `backend/.env` to the same string with `/readscape` before the `?`, and start the app.
+
 ## Design system
 
 Readscape uses only four palette colours, plus tints of each:

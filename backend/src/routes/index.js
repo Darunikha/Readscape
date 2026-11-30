@@ -11,6 +11,7 @@ import * as challenge from '../controllers/challengeController.js';
 import * as users from '../controllers/userController.js';
 import * as spines from '../controllers/spineController.js';
 import * as achievements from '../controllers/achievementController.js';
+import * as backup from '../controllers/backupController.js';
 
 const router = Router();
 
@@ -72,6 +73,10 @@ router.get('/reviews/book/:olId', optionalAuth, reviews.listForBook);
 router.put('/reviews/book/:olId', requireAuth, reviews.upsertReview);
 router.delete('/reviews/:id', requireAuth, reviews.deleteReview);
 router.post('/reviews/:id/like', requireAuth, reviews.toggleLike);
+
+// Library backup
+router.get('/backup', requireAuth, backup.exportLibrary);
+router.post('/backup', requireAuth, backup.importLibrary);
 
 // Achievements
 router.get('/achievements', requireAuth, achievements.listAchievements);

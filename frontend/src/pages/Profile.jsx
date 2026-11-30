@@ -10,6 +10,7 @@ import { authorLine, cn, formatDate, pluralize, resizeImage, SHELVES } from '../
 import Modal from '../components/ui/Modal';
 import BookCover from '../components/books/BookCover';
 import GoalCard from '../components/books/GoalCard';
+import BackupCard from '../components/books/BackupCard';
 import ActivityItem from '../components/books/ActivityItem';
 import ReviewCard from '../components/books/ReviewCard';
 import { Avatar, EmptyState, ErrorState, Field, ProgressBar, Segmented, Skeleton, Spinner, StarRating } from '../components/ui';
@@ -299,6 +300,8 @@ export default function Profile() {
           </section>
         </>
       )}
+
+      {isMe && <BackupCard />}
 
       <EditProfileModal open={editOpen} onClose={() => setParams({}, { replace: true })} />
       <ConnectionsModal username={username} type={connections} onClose={() => { setConnections(null); reload(); }} />

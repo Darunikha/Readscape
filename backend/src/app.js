@@ -10,6 +10,7 @@ const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: env.isProd ? env.clientUrl : true }));
+app.use('/api/backup', express.json({ limit: '25mb' })); // backup files can be large
 app.use(express.json({ limit: '1mb' }));
 if (!env.isProd && !env.isTest) app.use(morgan('dev'));
 

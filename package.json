@@ -7,7 +7,8 @@
     "dev": "concurrently -n api,web -c yellow,cyan \"npm --prefix backend run dev\" \"npm --prefix frontend run web\"",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix backend start",
-    "test": "npm --prefix backend test"
+    "test": "npm --prefix backend test",
+    "copy-to-atlas": "npm --prefix backend run copy-to-atlas"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"

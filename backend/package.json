@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "dev": "node --watch-path=./src src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "copy-to-atlas": "node scripts/copy-to-atlas.js"
   },
   "license": "ISC",
   "type": "module",
