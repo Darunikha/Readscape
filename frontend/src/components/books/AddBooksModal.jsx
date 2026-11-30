@@ -65,6 +65,7 @@ export default function AddBooksModal({ open, onClose, initialStatus = 'want' })
             <p className="py-10 text-center text-cocoa-400">No books found for “{dq}”.</p>
           ) : (
             <ul className="divide-y divide-cocoa/8">
+              {data.source === 'google' && <li className="rounded-xl bg-mist/60 px-3 py-2 text-[13px] text-cocoa-700">Open Library is slow right now, so these results come from Google Books.</li>}
               {data.books.map((book) => {
                 const status = statusOf(book.olId);
                 const here = status === target;

@@ -165,4 +165,4 @@ sign up / log in / protected routes → shelving and duplicate prevention → pr
 ## Troubleshooting
 
 - **Windows "Application Control policy has blocked this file" during `vite`:** Readscape uses Vite 7 (Rollup/esbuild) because some Windows security policies block Vite 8's native `rolldown` binary.
-- **The book catalogue is slow or unavailable:** Open Library is occasionally slow. Discovery falls back to books already in your Readscape database, and book pages use their stored copy.
+- **The book catalogue is slow or unavailable:** search switches to Google Books automatically if Open Library takes more than 5 seconds or fails (set `GOOGLE_BOOKS_API_KEY` in `backend/.env`). Open Library is occasionally slow. Discovery falls back to books already in your Readscape database, and book pages use their stored copy.

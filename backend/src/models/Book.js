@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { BOOK_ID } from '../utils/bookIds.js';
 
 /**
  * A single canonical record per Open Library work. Shelves, reviews and
@@ -6,10 +7,11 @@ import mongoose from 'mongoose';
  */
 const bookSchema = new mongoose.Schema(
   {
-    olId: { type: String, required: true, unique: true, match: /^OL\d+W$/ },
+    // Open Library work id ("OL…W"), or "gb_…" for books found via the Google backup.
+    olId: { type: String, required: true, unique: true, match: BOOK_ID },
     title: { type: String, required: true, trim: true },
     authors: { type: [String], default: [] },
-    coverId: { type: Number, default: null },
+    coverId: { type: mongoose.Schema.Types.Mixed, default: null }, // Open Library cover number or Google image address
     description: { type: String, default: '' },
     subjects: { type: [String], default: [] },
     genres: { type: [String], default: [] },

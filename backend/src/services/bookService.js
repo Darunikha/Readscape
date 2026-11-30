@@ -1,19 +1,22 @@
 import Book from '../models/Book.js';
 import { getWorkDetails } from './openLibrary.js';
+import { getGoogleDetails } from './googleBooks.js';
+import { isBookId, isGoogleId, validCover } from '../utils/bookIds.js';
 import { badRequest, HttpError } from '../utils/httpError.js';
 
 const REFRESH_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const enriching = new Set();
+const fetchDetails = (id) => (isGoogleId(id) ? getGoogleDetails(id) : getWorkDetails(id));
 
 function sanitizeSummary(input = {}) {
   const olId = String(input.olId || '').trim();
-  if (!/^OL\d+W$/.test(olId)) throw badRequest('A valid Open Library work id is required');
+  if (!isBookId(olId)) throw badRequest('A valid book id is required');
   const title = String(input.title || '').trim();
   return {
     olId,
     title: title.slice(0, 300),
     authors: Array.isArray(input.authors) ? input.authors.map(String).slice(0, 5) : [],
-    coverId: Number.isInteger(input.coverId) && input.coverId > 0 ? input.coverId : null,
+    coverId: validCover(input.coverId),
     firstPublishYear: Number.isInteger(input.firstPublishYear) ? input.firstPublishYear : null,
     pageCount: Number.isInteger(input.pageCount) && input.pageCount > 0 ? input.pageCount : null,
     genres: Array.isArray(input.genres) ? input.genres.map(String).slice(0, 3) : [],
@@ -34,7 +37,7 @@ export async function enrichBook(book) {
   if (enriching.has(book.olId)) return book;
   enriching.add(book.olId);
   try {
-    const details = await getWorkDetails(book.olId);
+    const details = await fetchDetails(book.olId);
     applyDetails(book, details);
     await book.save();
   } finally {
@@ -69,14 +72,14 @@ export async function upsertBookFromSummary(input) {
 
 /** Returns a detailed book, fetching from Open Library when needed. */
 export async function getBookByOlId(olId) {
-  if (!/^OL\d+W$/.test(olId)) throw badRequest('Invalid book id');
+  if (!isBookId(olId)) throw badRequest('Invalid book id');
   let book = await Book.findOne({ olId });
   const stale = !book?.enrichedAt || Date.now() - book.enrichedAt.getTime() > REFRESH_AFTER_MS;
 
   if (book && !stale) return book;
 
   try {
-    const details = await getWorkDetails(olId);
+    const details = await fetchDetails(olId);
     if (!book) {
       try {
         book = await Book.create({ ...details, enrichedAt: new Date() });

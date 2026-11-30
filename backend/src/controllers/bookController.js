@@ -4,6 +4,7 @@ import Review from '../models/Review.js';
 import UserBook from '../models/UserBook.js';
 import CustomShelf from '../models/CustomShelf.js';
 import * as ol from '../services/openLibrary.js';
+import { reliableSearch } from '../services/searchService.js';
 import { getBookByOlId } from '../services/bookService.js';
 import { GENRES, genreByName, genreBySlug } from '../utils/genres.js';
 import { badRequest } from '../utils/httpError.js';
@@ -43,7 +44,7 @@ export async function search(req, res) {
   const page = Math.max(1, Number(req.query.page) || 1);
   if (q.length < 2) throw badRequest('Search for at least 2 characters');
   try {
-    res.json(await ol.searchBooks(q, { page, limit: 24 }));
+    res.json(await reliableSearch(q, page));
   } catch (err) {
     const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     const books = await localFallback({ $or: [{ title: rx }, { authors: rx }] }, 24);

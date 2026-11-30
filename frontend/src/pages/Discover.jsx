@@ -22,7 +22,7 @@ function ResultsGrid({ path, title, subtitle, onBack }) {
       setState((s) => {
         const seen = new Set(page === 1 ? [] : s.books.map((b) => b.olId));
         const books = [...(page === 1 ? [] : s.books), ...data.books.filter((b) => !seen.has(b.olId))];
-        return { books, page, total: data.total, loading: false, more: false, error: null, fallback: data.fallback };
+        return { books, page, total: data.total, loading: false, more: false, error: null, fallback: data.fallback, source: data.source };
       });
     } catch (error) {
       setState((s) => ({ ...s, loading: false, more: false, error }));
@@ -42,6 +42,7 @@ function ResultsGrid({ path, title, subtitle, onBack }) {
           {subtitle && <p className="mt-1.5 text-cocoa-500">{!state.loading && state.total ? `${state.total.toLocaleString()} books · ` : ''}{subtitle}</p>}
         </div>
       </div>
+      {state.source === 'google' && <p className="rounded-xl bg-mist/60 px-4 py-2.5 text-sm text-cocoa-700">Open Library is slow right now, so these results come from Google Books.</p>}
       {state.fallback && <p className="rounded-xl bg-mist/60 px-4 py-2.5 text-sm text-cocoa-700">The book catalogue is unreachable right now — showing books from Readscape’s library instead.</p>}
       {state.error && !state.books.length ? (
         <ErrorState error={state.error} onRetry={() => load(1)} />

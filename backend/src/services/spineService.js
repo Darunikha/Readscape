@@ -29,7 +29,10 @@ let day = { date: '', count: 0 };
 
 export const spineEnabled = () => Boolean(process.env.GEMINI_API_KEY) && process.env.NODE_ENV !== 'test';
 
-const coverUrl = (id) => (id ? `https://covers.openlibrary.org/b/id/${id}-M.jpg` : null);
+const coverUrl = (id) => {
+  if (!id) return null;
+  return typeof id === 'string' ? id : `https://covers.openlibrary.org/b/id/${id}-M.jpg`;
+};
 
 async function setSpine(bookId, patch) {
   const set = Object.fromEntries(Object.entries(patch).map(([k, v]) => [`spine.${k}`, v]));

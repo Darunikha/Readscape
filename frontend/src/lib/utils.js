@@ -1,6 +1,11 @@
 export const cn = (...parts) => parts.flat().filter(Boolean).join(' ');
 
-export const coverUrl = (coverId, size = 'M') => (coverId ? `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg` : null);
+export const coverUrl = (coverId, size = 'M') => {
+  if (!coverId) return null;
+  // Books found through the Google backup store a full image address.
+  if (typeof coverId === 'string') return coverId;
+  return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`;
+};
 
 /** The minimal book payload the API needs to shelve a book. */
 export const bookSummary = (b) => ({

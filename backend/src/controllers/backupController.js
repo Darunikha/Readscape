@@ -5,6 +5,7 @@
  * Passwords are never exported.
  */
 import Book from '../models/Book.js';
+import { isBookId, validCover } from '../utils/bookIds.js';
 import UserBook, { SHELF_STATUSES } from '../models/UserBook.js';
 import Review from '../models/Review.js';
 import CustomShelf from '../models/CustomShelf.js';
@@ -57,10 +58,11 @@ const https = (url) => (typeof url === 'string' && /^https:\/\/\S+$/i.test(url) 
 /** Book records are shared between readers, so existing ones are never overwritten by a backup file. */
 async function ensureBook(raw) {
   const olId = String(raw?.olId || '');
-  if (!/^OL\d+W$/.test(olId)) return null;
+  if (!isBookId(olId)) return null;
   const existing = await Book.findOne({ olId });
   if (existing) return existing;
   const data = Object.fromEntries(BOOK_FIELDS.filter((f) => raw[f] !== undefined && raw[f] !== null).map((f) => [f, raw[f]]));
+  data.coverId = validCover(data.coverId);
   if (data.spine) {
     const imageUrl = https(data.spine.imageUrl);
     data.spine = imageUrl && ['found', 'angled'].includes(data.spine.status)

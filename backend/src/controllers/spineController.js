@@ -1,4 +1,5 @@
 import Book from '../models/Book.js';
+import { isBookId } from '../utils/bookIds.js';
 import { listEditions } from '../services/editionService.js';
 import { rejectSpine, requestSpines, retrySpine, setManualSpine, spineEnabled } from '../services/spineService.js';
 import { badRequest, notFound } from '../utils/httpError.js';
@@ -13,7 +14,7 @@ const spineJson = (book) => ({ olId: book.olId, edition: book.edition, spine: bo
 
 /** Queue spine lookups for books that have never been checked. */
 export async function request(req, res) {
-  const olIds = Array.isArray(req.body?.olIds) ? req.body.olIds.filter((id) => /^OL\d+W$/.test(id)).slice(0, 200) : [];
+  const olIds = Array.isArray(req.body?.olIds) ? req.body.olIds.filter(isBookId).slice(0, 200) : [];
   if (!olIds.length) return res.json({ queued: 0, enabled: spineEnabled() });
   const books = await Book.find({ olId: { $in: olIds } }, '_id');
   res.json(await requestSpines(books.map((b) => b._id)));
@@ -21,7 +22,7 @@ export async function request(req, res) {
 
 /** Current status for a set of books (used for polling while searches run). */
 export async function status(req, res) {
-  const olIds = String(req.query.olIds || '').split(',').filter((id) => /^OL\d+W$/.test(id)).slice(0, 200);
+  const olIds = String(req.query.olIds || '').split(',').filter(isBookId).slice(0, 200);
   const books = await Book.find({ olId: { $in: olIds } }, 'olId spine edition');
   res.json({ books: books.map(spineJson), enabled: spineEnabled() });
 }
