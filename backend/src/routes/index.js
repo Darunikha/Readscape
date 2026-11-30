@@ -10,6 +10,7 @@ import * as reviews from '../controllers/reviewController.js';
 import * as challenge from '../controllers/challengeController.js';
 import * as users from '../controllers/userController.js';
 import * as spines from '../controllers/spineController.js';
+import * as achievements from '../controllers/achievementController.js';
 
 const router = Router();
 
@@ -71,6 +72,9 @@ router.get('/reviews/book/:olId', optionalAuth, reviews.listForBook);
 router.put('/reviews/book/:olId', requireAuth, reviews.upsertReview);
 router.delete('/reviews/:id', requireAuth, reviews.deleteReview);
 router.post('/reviews/:id/like', requireAuth, reviews.toggleLike);
+
+// Achievements
+router.get('/achievements', requireAuth, achievements.listAchievements);
 
 // Reading challenge
 router.get('/challenge', requireAuth, challenge.getChallenge);

@@ -251,3 +251,25 @@ test('reread tick box: saved per reader and kept when the shelf changes', async 
   assert.equal(unticked.body.entry.reread, false);
   await api().delete(`/api/shelf/${id}`).set(auth(alice));
 });
+
+test('achievements unlock from real reading data and need a login', async () => {
+  const anon = await api().get('/api/achievements');
+  assert.equal(anon.status, 401);
+
+  const get = async () => Object.fromEntries((await api().get('/api/achievements').set(auth(bob))).body.achievements.map((a) => [a.id, a]));
+  const before = await get();
+  assert.equal(before['first-chapter'].unlocked, false);
+  assert.equal(before['goal-getter'].unlocked, false);
+
+  await api().put('/api/challenge').set(auth(bob)).send({ target: 1 });
+  const add = await api().post('/api/shelf').set(auth(bob)).send({ book: BOOK2, status: 'read' });
+  const after = await get();
+  assert.equal(after['first-chapter'].unlocked, true);
+  assert.equal(after['goal-getter'].unlocked, true);
+  assert.equal(after['page-turner'].unlocked, true, '1,200-page book');
+  assert.equal(after['doorstopper'].unlocked, true);
+  assert.equal(after['bookworm'].progress, 1);
+
+  await api().delete(`/api/shelf/${add.body.entry._id}`).set(auth(bob));
+  assert.equal((await get())['first-chapter'].unlocked, false, 'recalculated after removal');
+});
