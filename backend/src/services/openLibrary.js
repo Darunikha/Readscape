@@ -107,6 +107,15 @@ export async function searchBooks(query, { page = 1, limit = 20 } = {}) {
   return { total: data.numFound || 0, page, books: (data.docs || []).map(fromSearchDoc).filter(isWork) };
 }
 
+/** Looks up many ISBNs in one request; each result lists the ISBNs of that work. */
+export async function findByIsbns(isbns) {
+  const clean = [...new Set(isbns.filter((i) => /^(\d{9}[\dX]|\d{13})$/.test(i)))];
+  if (!clean.length) return [];
+  const params = new URLSearchParams({ q: `isbn:(${clean.join(' OR ')})`, limit: '60', fields: `${SEARCH_FIELDS},isbn` });
+  const data = await olFetch(`/search.json?${params}`);
+  return (data.docs || []).map((d) => ({ ...fromSearchDoc(d), isbns: d.isbn || [] })).filter(isWork);
+}
+
 export async function trendingBooks(period = 'daily', limit = 12) {
   const allowed = ['daily', 'weekly', 'monthly', 'yearly', 'forever'];
   const p = allowed.includes(period) ? period : 'daily';

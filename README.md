@@ -131,6 +131,10 @@ Add these to `backend/.env` (all three have free tiers; without `GEMINI_API_KEY`
 
 Optional tuning: `SPINE_DAILY_LIMIT` (books processed per day, default 80), `SERPAPI_RESERVE` (searches kept spare each month, default 10), `GEMINI_MODEL`.
 
+## Importing from Goodreads
+
+On Goodreads, open **My Books → Import and export → Export Library** and download the CSV. In Readscape, click **Import** on My Bookshelf (or on your Profile) and choose the file. Books are matched by ISBN, then by title and author; anything that can't be matched confidently is listed rather than guessed. Shelves, dates read, page counts, read count, ratings, reviews and your other shelves (as custom shelves) come across. Books already in your library aren't changed.
+
 ## Backing up your library
 
 **Backup file (easiest).** Go to **Profile → Back up your library → Download backup**. The file holds your shelves, progress, reviews, custom shelves, goals and profile (never your password). Keep a copy somewhere other than this computer. **Restore** loads it into your account, or a new one; it adds and updates but never deletes.

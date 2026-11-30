@@ -11,6 +11,7 @@ import BookCover from '../components/books/BookCover';
 import ShelfButton from '../components/books/ShelfButton';
 import AddBooksModal from '../components/books/AddBooksModal';
 import RereadCheckbox from '../components/books/RereadCheckbox';
+import GoodreadsImport from '../components/books/GoodreadsImport';
 import { useRemoveBook } from '../components/books/useRemoveBook';
 import { useSpineLookups } from '../components/books/SpineBooks';
 import { Bookcase, Compartment } from '../components/books/Bookcase';
@@ -248,6 +249,7 @@ export default function Bookshelf() {
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary" onClick={() => setAddTo('want')}><Plus className="size-4" /> Add books</button>
           <button type="button" className="btn-secondary" onClick={() => setNameModal({ mode: 'create' })}><FolderPlus className="size-4" /> New shelf</button>
+          <GoodreadsImport label="Import" />
         </div>
       </div>
 

@@ -12,6 +12,7 @@ import * as users from '../controllers/userController.js';
 import * as spines from '../controllers/spineController.js';
 import * as achievements from '../controllers/achievementController.js';
 import * as backup from '../controllers/backupController.js';
+import * as importer from '../controllers/importController.js';
 
 const router = Router();
 
@@ -73,6 +74,9 @@ router.get('/reviews/book/:olId', optionalAuth, reviews.listForBook);
 router.put('/reviews/book/:olId', requireAuth, reviews.upsertReview);
 router.delete('/reviews/:id', requireAuth, reviews.deleteReview);
 router.post('/reviews/:id/like', requireAuth, reviews.toggleLike);
+
+// Goodreads import (the browser sends small batches)
+router.post('/import/goodreads', requireAuth, importer.goodreads);
 
 // Library backup
 router.get('/backup', requireAuth, backup.exportLibrary);

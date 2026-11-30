@@ -11,6 +11,7 @@ import Modal from '../components/ui/Modal';
 import BookCover from '../components/books/BookCover';
 import GoalCard from '../components/books/GoalCard';
 import BackupCard from '../components/books/BackupCard';
+import GoodreadsImport from '../components/books/GoodreadsImport';
 import ActivityItem from '../components/books/ActivityItem';
 import ReviewCard from '../components/books/ReviewCard';
 import { Avatar, EmptyState, ErrorState, Field, ProgressBar, Segmented, Skeleton, Spinner, StarRating } from '../components/ui';
@@ -299,6 +300,16 @@ export default function Profile() {
             {tab === 'activity' && <ProfileActivity username={username} isMe={isMe} />}
           </section>
         </>
+      )}
+
+      {isMe && (
+        <section className="card flex flex-wrap items-center justify-between gap-4 p-6">
+          <div>
+            <h2 className="font-serif text-[24px] leading-tight font-semibold">Bring your Goodreads library</h2>
+            <p className="mt-0.5 max-w-xl text-sm text-cocoa-500">Upload your Goodreads export and fill your shelves, ratings and reviews in one go.</p>
+          </div>
+          <GoodreadsImport className="btn-primary" />
+        </section>
       )}
 
       {isMe && <BackupCard />}
