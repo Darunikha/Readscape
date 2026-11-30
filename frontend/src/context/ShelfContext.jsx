@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import ProgressModal from '../components/books/ProgressModal';
 import BookAddedAnimation from '../components/books/BookAddedAnimation';
+import GoalCelebration from '../components/books/GoalCelebration';
 
 const ShelfContext = createContext(null);
 
@@ -160,6 +161,7 @@ export function ShelfProvider({ children }) {
     <ShelfContext.Provider value={value}>
       {children}
       <BookAddedAnimation key={addedEvent?.id} event={addedEvent} onDone={clearAdded} />
+      <GoalCelebration version={version} />
       <ProgressModal entry={progressEntry} onClose={() => setProgressEntry(null)} onChanged={onEntryChanged} />
     </ShelfContext.Provider>
   );

@@ -5,10 +5,12 @@ import { Field, ProgressBar, Spinner } from '../ui';
 import { BookStack, Bow } from '../decor/Decor';
 import { api } from '../../lib/api';
 import { useToast } from '../../context/ToastContext';
+import { useShelf } from '../../context/ShelfContext';
 import { pluralize } from '../../lib/utils';
 
 export function GoalModal({ open, onClose, challenge, onSaved }) {
   const toast = useToast();
+  const { bump } = useShelf();
   const [target, setTarget] = useState(challenge?.target || 24);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -22,6 +24,7 @@ export function GoalModal({ open, onClose, challenge, onSaved }) {
       const { challenge: c } = await api.put('/challenge', { target: n, year: challenge?.year });
       toast.success(`Your ${c.year} goal is set to ${pluralize(n, 'book')}`);
       onSaved?.(c);
+      bump(); // let the goal watcher (and other views) refresh
       onClose();
     } catch (err) {
       setError(err.message);
