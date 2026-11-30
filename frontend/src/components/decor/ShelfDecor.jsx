@@ -119,8 +119,8 @@ export function UprightSpines({ className, flip = false, size = 1 }) {
     [81, 52, 18, 96, '#7F645B'],
   ];
   return (
-    <svg viewBox="0 0 128 152" className={cn('block shrink-0', flip && '-scale-x-100', className)} style={{ width: 126 * size, height: 150 * size }} aria-hidden>
-      <ellipse cx="64" cy="149" rx="60" ry="3" fill={INK} opacity=".16" />
+    <svg viewBox="0 0 140 152" preserveAspectRatio="xMidYMax meet" className={cn('block shrink-0', flip && '-scale-x-100', className)} style={{ width: 126 * size, height: 150 * size }} aria-hidden>
+      <ellipse cx="72" cy="149" rx="66" ry="3" fill={INK} opacity=".16" />
       {books.map(([x, y, w, h, c], i) => (
         <g key={i}>
           <rect x={x} y={y} width={w} height={h} rx="2" fill={c} stroke={INK} strokeWidth="1" />
@@ -128,9 +128,11 @@ export function UprightSpines({ className, flip = false, size = 1 }) {
           <rect x={x + 4} y={y + 30} width={w - 8} height="14" rx="1" fill="none" stroke={i === 4 ? '#F9E7C7' : INK} strokeWidth=".5" opacity=".45" />
         </g>
       ))}
-      <g transform="rotate(18 118 148)">
-        <rect x="104" y="46" width="16" height="102" rx="2" fill="#C3A69A" stroke={INK} strokeWidth="1" />
-        <path d="M107 58h10M107 61h10" stroke={INK} strokeWidth=".6" opacity=".5" />
+      {/* leaning book: its foot stands on the shelf and its top rests against the last upright book */}
+      <g transform="rotate(-14 121.7 148)">
+        <rect x="121.7" y="54" width="14" height="94" rx="2" fill="#C3A69A" stroke={INK} strokeWidth="1" />
+        <path d="M124.7 66h8M124.7 69h8M124.7 134h8" stroke={INK} strokeWidth=".6" opacity=".5" />
+        <rect x="125.2" y="84" width="7" height="14" rx="1" fill="none" stroke={INK} strokeWidth=".5" opacity=".45" />
       </g>
     </svg>
   );
