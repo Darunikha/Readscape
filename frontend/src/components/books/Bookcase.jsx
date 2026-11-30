@@ -1,4 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import ShelfListModal from './ShelfListModal';
 import { BookStackGroup, CoverBook, hash, isLyingPhoto, stackWidth, UprightBook, uprightWidth } from './SpineBooks';
 import { Plus } from 'lucide-react';
 import { Sparkle } from '../decor/Decor';
@@ -131,15 +132,32 @@ const Slot = ({ children, className }) => (
   <div className={cn('flex shrink-0 items-end', className)} style={{ height: PERIOD, paddingBottom: BOARD }}>{children}</div>
 );
 
-/** Cream pill label with little sparkles, like a hand-lettered shelf tag. */
-export function ShelfLabel({ title, count }) {
-  return (
-    <div className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-b from-oat-50 to-[#f8ead2] px-4 py-2 shadow-[0_3px_8px_-2px_rgb(90_50_25/0.35),inset_0_1px_0_rgb(255_255_255/0.8)] ring-1 ring-[#c99464]/40">
+/** Cream pill label with little sparkles. With `onClick` it opens the list of books on the shelf. */
+export function ShelfLabel({ title, count, onClick }) {
+  const pill = 'inline-flex items-center gap-2.5 rounded-full bg-gradient-to-b from-oat-50 to-[#f8ead2] px-4 py-2 shadow-[0_3px_8px_-2px_rgb(90_50_25/0.35),inset_0_1px_0_rgb(255_255_255/0.8)] ring-1 ring-[#c99464]/40';
+  const inner = (
+    <>
       <Sparkle className="size-3 shrink-0" color="#C79B66" />
-      <h2 className="font-serif text-[21px] leading-none font-semibold whitespace-nowrap text-cocoa">{title}</h2>
+      <span className="font-serif text-[21px] leading-none font-semibold whitespace-nowrap text-cocoa">{title}</span>
       {count != null && <span className="text-[12px] font-medium text-cocoa-400">{count}</span>}
       <Sparkle className="size-3 shrink-0" color="#C79B66" />
-    </div>
+    </>
+  );
+  return (
+    <h2 className="contents">
+      {onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          title={`See all books on ${title}`}
+          aria-label={`${title}${count != null ? `, ${count} books` : ''}. Show the list`}
+          aria-haspopup="dialog"
+          className={cn(pill, 'cursor-pointer transition hover:-translate-y-0.5 hover:ring-2 hover:ring-[#c99464]/70 active:translate-y-0')}
+        >
+          {inner}
+        </button>
+      ) : <span className={pill}>{inner}</span>}
+    </h2>
   );
 }
 
@@ -193,13 +211,15 @@ export function Compartment({ id, title, count, entries, loading, onAdd, onProgr
     return () => ro.disconnect();
   }, []);
 
+  const [listOpen, setListOpen] = useState(false);
+  const openList = loading ? undefined : () => setListOpen(true);
   // Covers view with books: the books use the full shelf width (label above, no side ornaments).
   const wide = mode === 'covers' && !loading && entries.length > 0;
   return (
     <section id={`shelf-${id}`} className="relative scroll-mt-28">
       {/* label above the books (small screens, and the wide Covers layout) */}
       <div className={cn('flex items-center justify-between px-3 pt-4 sm:px-5', !wide && 'md:hidden')}>
-        <div className="flex items-center gap-2"><ShelfLabel title={title} count={count} /><AddButton title={title} onAdd={onAdd} /></div>
+        <div className="flex items-center gap-2"><ShelfLabel title={title} count={count} onClick={openList} /><AddButton title={title} onAdd={onAdd} /></div>
         {menu}
       </div>
       {menu && !wide && <div className="absolute top-3 right-3 z-10 hidden md:block">{menu}</div>}
@@ -209,7 +229,7 @@ export function Compartment({ id, title, count, entries, loading, onAdd, onProgr
         style={{ backgroundImage: SHELF_ROWS_BG }}
       >
         <div className={cn('hidden flex-col items-start justify-between pt-4 pl-5', !wide && 'md:flex')} style={{ height: ROW }}>
-          <div className="flex items-center gap-2"><ShelfLabel title={title} count={count} /><AddButton title={title} onAdd={entries?.length ? onAdd : undefined} /></div>
+          <div className="flex items-center gap-2"><ShelfLabel title={title} count={count} onClick={openList} /><AddButton title={title} onAdd={entries?.length ? onAdd : undefined} /></div>
           <div className="pointer-events-none flex origin-bottom-left scale-100 items-end gap-1 xl:scale-[1.15]">{left}</div>
         </div>
 
@@ -249,6 +269,7 @@ export function Compartment({ id, title, count, entries, loading, onAdd, onProgr
           <div className="flex origin-bottom-right scale-[1.1] items-end gap-1">{right}</div>
         </div>
       </div>
+      <ShelfListModal open={listOpen} onClose={() => setListOpen(false)} title={title} entries={entries} />
     </section>
   );
 }
