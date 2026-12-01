@@ -1,11 +1,13 @@
 import { Link } from 'react-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useRef } from 'react';
 import BookCover from './BookCover';
 import ShelfButton from './ShelfButton';
 import { useShelf } from '../../context/ShelfContext';
 import { authorLine, cn, SHELVES } from '../../lib/utils';
 import { ErrorState, Skeleton } from '../ui';
+
+const compactCount = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
 
 /** Cover-first book tile used across Discover, search and rows. */
 export function BookCard({ book, className }) {
@@ -22,6 +24,12 @@ export function BookCard({ book, className }) {
       <Link to={`/book/${book.olId}`} className="mt-3 block">
         <h3 className="line-clamp-2 font-serif text-[17px] leading-snug font-semibold text-cocoa group-hover:text-cocoa-700">{book.title}</h3>
         <p className="mt-0.5 truncate text-[13px] text-cocoa-500">{authorLine(book.authors)}</p>
+        {book.rating?.count > 0 && (
+          <p className="mt-0.5 flex items-center gap-1 text-[12px] text-cocoa-400">
+            <Star className="size-3 fill-cocoa-300 text-cocoa-300" />
+            {book.rating.average.toFixed(1)} · {compactCount(book.rating.count)} {book.rating.count === 1 ? 'rating' : 'ratings'}
+          </p>
+        )}
       </Link>
       {status && <span className="mt-1.5 inline-block rounded-full bg-mist px-2 py-0.5 text-[11px] font-medium text-cocoa-700">{SHELVES[status].short}</span>}
     </div>

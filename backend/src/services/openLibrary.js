@@ -83,6 +83,7 @@ export function fromSearchDoc(doc) {
     olRating: doc.ratings_average
       ? { average: Math.round(doc.ratings_average * 100) / 100, count: doc.ratings_count || 0 }
       : undefined,
+    rating: doc.ratings_count ? { average: Math.round((doc.ratings_average || 0) * 100) / 100, count: doc.ratings_count } : null,
   };
 }
 

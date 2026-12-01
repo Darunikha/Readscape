@@ -53,10 +53,11 @@ function summary(item) {
     firstPublishYear: yearOf(v.publishedDate),
     pageCount: v.pageCount > 0 ? v.pageCount : null,
     genres: deriveGenres(v.categories || []),
+    rating: v.ratingsCount ? { average: v.averageRating || 0, count: v.ratingsCount } : null,
   };
 }
 
-export async function searchGoogle(query, { limit = 24 } = {}) {
+export async function searchGoogle(query, { limit = 40 } = {}) {
   const data = await get('', { q: query, maxResults: String(limit), printType: 'books', orderBy: 'relevance' });
   const seen = new Set();
   // Google lists many editions of the same book; keep the first of each.

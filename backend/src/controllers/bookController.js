@@ -80,7 +80,7 @@ export async function byGenre(req, res) {
 
   const openLibrary = division
     ? () => ol.popularByQuery(division.query, { page, limit })
-    : () => ol.booksBySubject(genre.slug, { limit, offset: (page - 1) * limit }).then((r) => ({ ...r, page }));
+    : () => ol.popularByQuery(`subject_key:"${genre.slug}"`, { page, limit });
   try {
     res.json({ ...about, ...(await withBackup(openLibrary, division ? division.google : `subject:"${genre.name}"`, page)) });
   } catch (err) {

@@ -25,12 +25,31 @@ async function preferKnownBooks(results) {
     const match = byKey.get(bookKey(r));
     if (!match) return r;
     const { _id, ...book } = match; // eslint-disable-line no-unused-vars
-    return { ...book, coverId: book.coverId || r.coverId };
+    return { ...book, coverId: book.coverId || r.coverId, rating: r.rating };
   });
 }
 
+const words = (s) => String(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z0-9]+/g) || [];
+
+/**
+ * Most-rated books first. For a text search, books whose title or author matches
+ * what was typed stay ahead of loosely related ones, so popularity never buries
+ * the book you were looking for.
+ */
+export function byPopularity(books, query = '') {
+  const wanted = words(query);
+  const matches = (b) => {
+    if (!wanted.length) return 0;
+    const have = new Set(words(`${b.title} ${(b.authors || []).join(' ')}`));
+    return wanted.every((w) => have.has(w)) ? 1 : 0;
+  };
+  const count = (b) => b.rating?.count || 0;
+  // sort() is stable: books with equal counts keep the catalogue's own order.
+  return [...books].sort((a, b) => matches(b) - matches(a) || count(b) - count(a));
+}
+
 async function fromGoogle(query) {
-  const books = await preferKnownBooks(await searchGoogle(query, { limit: 24 }));
+  const books = await preferKnownBooks(await searchGoogle(query));
   return { books, total: books.length, page: 1, source: 'google' };
 }
 
@@ -38,7 +57,12 @@ async function fromGoogle(query) {
  * Runs an Open Library lookup with Google Books as the stand-in: if Open Library
  * hasn't answered after a few seconds (or fails), Google answers instead.
  */
-export async function withBackup(openLibraryLookup, googleQuery, page = 1) {
+export async function withBackup(openLibraryLookup, googleQuery, page = 1, matchQuery = '') {
+  const result = await lookup(openLibraryLookup, googleQuery, page);
+  return { ...result, books: byPopularity(result.books, matchQuery) };
+}
+
+async function lookup(openLibraryLookup, googleQuery, page) {
   const openLibrary = () => openLibraryLookup()
     .then(async (r) => ({ ...r, books: await preferKnownBooks(r.books), source: 'openlibrary' }));
   // Later pages only exist in the Open Library results.
@@ -72,4 +96,4 @@ export async function withBackup(openLibraryLookup, googleQuery, page = 1) {
   return pending || openLibrary();
 }
 
-export const reliableSearch = (query, page = 1) => withBackup(() => searchBooks(query, { page, limit: 24 }), query, page);
+export const reliableSearch = (query, page = 1) => withBackup(() => searchBooks(query, { page, limit: 24 }), query, page, query);

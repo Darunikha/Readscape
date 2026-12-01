@@ -157,3 +157,18 @@ test('genres have divisions, served by either catalogue', async () => {
 
   assert.equal((await api().get('/api/books/genre/fantasy?sub=nope')).status, 400);
 });
+
+test('most-rated books come first, without burying the book that was searched for', async () => {
+  const saved = globalThis.fetch;
+  const doc = (n, title, count) => ({ key: `/works/OL70${n}W`, title, author_name: ['A. Author'], ratings_count: count, ratings_average: 4 });
+  const docs = [doc(1, 'Rare Moon Tales', 3), doc(2, 'Giant Bestseller', 9000), doc(3, 'Quiet One', 0), doc(4, 'Moon Tales Collected', 50), doc(5, 'Popular Pick', 700)];
+  globalThis.fetch = async (input) => (String(input).includes('openlibrary.org') ? json({ numFound: 5, docs }) : saved(input));
+  try {
+    const genre = (await api().get('/api/books/genre/poetry')).body.books.map((b) => b.title);
+    assert.deepEqual(genre, ['Giant Bestseller', 'Popular Pick', 'Moon Tales Collected', 'Rare Moon Tales', 'Quiet One']);
+    const found = (await search('moon+tales')).body.books.map((b) => b.title);
+    assert.deepEqual(found.slice(0, 3), ['Moon Tales Collected', 'Rare Moon Tales', 'Giant Bestseller']);
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
