@@ -138,10 +138,12 @@ export function UprightBooks({ className }) {
           <path d={`M${x + 3} ${y + 10}h${w - 6}M${x + 3} ${y + h - 10}h${w - 6}`} stroke={C.cocoa} strokeWidth=".6" opacity=".5" />
         </g>
       ))}
-      <g transform="rotate(16 118 102)">
-        <rect x={110} y={34} width={14} height={68} rx="2" fill={C.cocoaLight} stroke={C.cocoa} strokeWidth="1" />
+      {/* leaning book: its foot stands on the shelf and its top rests against the last upright book */}
+      <g transform="rotate(-14 125 102)">
+        <rect x={125} y={32} width={14} height={70} rx="2" fill={C.cocoaLight} stroke={C.cocoa} strokeWidth="1" />
+        <path d="M128 42h8M128 92h8" stroke={C.cocoa} strokeWidth=".6" opacity=".5" />
       </g>
-      <ellipse cx="86" cy="104" rx="52" ry="3" fill={C.cocoa} opacity=".08" />
+      <ellipse cx="88" cy="104" rx="52" ry="3" fill={C.cocoa} opacity=".08" />
     </svg>
   );
 }
