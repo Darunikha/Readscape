@@ -2,12 +2,11 @@ import User, { PUBLIC_USER_FIELDS } from '../models/User.js';
 import Follow from '../models/Follow.js';
 import UserBook from '../models/UserBook.js';
 import Review from '../models/Review.js';
-import Activity from '../models/Activity.js';
 import { BOOK_CARD_FIELDS } from '../models/Book.js';
 import { serializeEntry, refineEntries } from './shelfController.js';
 import { serializeReview } from './reviewController.js';
 import { challengeFor } from './challengeController.js';
-import { logActivity, populateActivity } from '../services/activityService.js';
+import { logActivity, recentActivity } from '../services/activityService.js';
 import { GENRE_NAMES } from '../utils/genres.js';
 import { badRequest, forbidden, notFound } from '../utils/httpError.js';
 
@@ -121,7 +120,7 @@ export async function userReviews(req, res) {
 export async function userActivity(req, res) {
   const target = await findByUsername(req.params.username);
   await assertVisible(target, req.user);
-  const activities = await populateActivity(Activity.find({ user: target._id }).sort({ updatedAt: -1 }).limit(20));
+  const activities = await recentActivity({ user: target._id }, 20);
   res.json({ activities });
 }
 
@@ -183,12 +182,12 @@ export async function feed(req, res) {
   const before = req.query.before ? new Date(req.query.before) : null;
   const filter = { user: { $in: ids }, type: { $ne: 'goal' } };
   if (before && !Number.isNaN(before.getTime())) filter.updatedAt = { $lt: before };
-  const activities = await populateActivity(Activity.find(filter).sort({ updatedAt: -1 }).limit(20));
+  const activities = await recentActivity(filter, 20);
   res.json({ activities: activities.filter((a) => a.user), followingCount: ids.length });
 }
 
 export async function myActivity(req, res) {
   const limit = Math.min(50, Number(req.query.limit) || 10);
-  const activities = await populateActivity(Activity.find({ user: req.user._id }).sort({ updatedAt: -1 }).limit(limit));
+  const activities = await recentActivity({ user: req.user._id }, limit);
   res.json({ activities });
 }

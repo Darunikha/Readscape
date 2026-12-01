@@ -2,10 +2,9 @@ import UserBook, { SHELF_STATUSES } from '../models/UserBook.js';
 import Review from '../models/Review.js';
 import CustomShelf from '../models/CustomShelf.js';
 import ReadingChallenge from '../models/ReadingChallenge.js';
-import Activity from '../models/Activity.js';
 import { BOOK_CARD_FIELDS } from '../models/Book.js';
 import { upsertBookFromSummary } from '../services/bookService.js';
-import { logActivity, populateActivity } from '../services/activityService.js';
+import { logActivity, recentActivity } from '../services/activityService.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 
 const STATUS_ACTIVITY = { want: 'want', reading: 'started', read: 'finished', dnf: 'dnf' };
@@ -138,7 +137,7 @@ export async function summary(req, res) {
     UserBook.find({ user: userId, status: 'reading' }).sort({ updatedAt: -1 }).limit(4).populate('book', BOOK_CARD_FIELDS),
     ReadingChallenge.findOne({ user: userId, year }),
     UserBook.countDocuments({ user: userId, status: 'read', finishedAt: { $gte: yearStart, $lt: yearEnd } }),
-    populateActivity(Activity.find({ user: userId }).sort({ updatedAt: -1 }).limit(4)),
+    recentActivity({ user: userId }, 4),
     ratingsFor(userId),
   ]);
 

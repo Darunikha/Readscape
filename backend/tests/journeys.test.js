@@ -300,3 +300,27 @@ test('backup: export without secrets, restore into a new account, safe to repeat
 
   assert.equal((await api().post('/api/backup').set(auth(fresh)).send({ hello: 'world' })).status, 400);
 });
+
+test('recent activity never repeats the same event', async () => {
+  const { default: Activity } = await import('../src/models/Activity.js');
+  const reg = await api().post('/api/auth/register').send({ username: 'repeater', email: 'rep@example.com', password: 'password123' });
+  const token = reg.body.token;
+  for (let i = 0; i < 3; i += 1) {
+    const add = await api().post('/api/shelf').set(auth(token)).send({ book: BOOK, status: 'dnf' });
+    await api().delete(`/api/shelf/${add.body.entry._id}`).set(auth(token));
+  }
+  const summary = async () => (await api().get('/api/shelf/summary').set(auth(token))).body.recentActivity;
+  assert.equal((await summary()).filter((a) => a.type === 'dnf').length, 1);
+  assert.equal(await Activity.countDocuments({ user: reg.body.user._id, type: 'dnf' }), 1, 'not even stored twice');
+
+  // duplicates saved before this fix are hidden too
+  const one = await Activity.findOne({ user: reg.body.user._id, type: 'dnf' }).lean();
+  const { _id, ...copy } = one;
+  await Activity.collection.insertOne({ ...copy });
+  assert.equal((await summary()).filter((a) => a.type === 'dnf').length, 1);
+
+  // but the same thing months apart (a reread) still shows both times
+  await Activity.collection.insertOne({ ...copy, createdAt: new Date('2025-01-01'), updatedAt: new Date('2025-01-01') });
+  const all = (await api().get('/api/activity/me?limit=20').set(auth(token))).body.activities;
+  assert.equal(all.filter((a) => a.type === 'dnf').length, 2);
+});
