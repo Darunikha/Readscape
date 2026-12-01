@@ -5,6 +5,7 @@ import ReadingChallenge from '../models/ReadingChallenge.js';
 import { BOOK_CARD_FIELDS } from '../models/Book.js';
 import { upsertBookFromSummary } from '../services/bookService.js';
 import { logActivity, recentActivity } from '../services/activityService.js';
+import { requestCoverColors } from '../services/coverColorService.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 
 const STATUS_ACTIVITY = { want: 'want', reading: 'started', read: 'finished', dnf: 'dnf' };
@@ -110,6 +111,7 @@ export async function listShelf(req, res) {
   }
   const [entries, ratings] = await Promise.all([UserBook.find(filter).populate('book', BOOK_CARD_FIELDS), ratingsFor(req.user._id)]);
   const all = entries.map((e) => serializeEntry(e, ratings));
+  requestCoverColors(all.map((e) => e.book));
   const genres = [...new Set(all.flatMap((e) => e.book?.genres || []))].sort();
   res.json({ entries: refineEntries(all, req.query), genres, total: all.length });
 }

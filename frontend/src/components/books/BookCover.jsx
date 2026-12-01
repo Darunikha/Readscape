@@ -10,6 +10,9 @@ const FALLBACK_TONES = [
 
 const hash = (s = '') => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+/** The colour of the stand-in cover drawn for a book without a cover picture. */
+export const fallbackColor = (title = 'Untitled') => FALLBACK_TONES[hash(title) % FALLBACK_TONES.length].bg;
+
 /** A designed placeholder cover so missing covers still look intentional. */
 function FallbackCover({ title, author }) {
   const tone = FALLBACK_TONES[hash(title) % FALLBACK_TONES.length];

@@ -24,6 +24,12 @@ const bookSchema = new mongoose.Schema(
     },
     enrichedAt: { type: Date, default: null },
 
+    // Main colour of the front cover, for the plain spine shown when there's no photo.
+    coverColor: {
+      hex: { type: String, default: '' },
+      from: { type: String, default: '' }, // the coverId the colour was taken from
+    },
+
     // The specific printed edition — spines differ between editions, so the
     // ISBN is the primary identifier for spine retrieval.
     edition: {
@@ -67,6 +73,6 @@ const bookSchema = new mongoose.Schema(
 
 bookSchema.index({ title: 'text', authors: 'text' });
 
-export const BOOK_CARD_FIELDS = 'olId title authors coverId genres firstPublishYear pageCount edition spine';
+export const BOOK_CARD_FIELDS = 'olId title authors coverId genres firstPublishYear pageCount edition spine coverColor';
 
 export default mongoose.model('Book', bookSchema);

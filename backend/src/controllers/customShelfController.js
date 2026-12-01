@@ -4,6 +4,7 @@ import Review from '../models/Review.js';
 import { BOOK_CARD_FIELDS } from '../models/Book.js';
 import { upsertBookFromSummary } from '../services/bookService.js';
 import { refineEntries } from './shelfController.js';
+import { requestCoverColors } from '../services/coverColorService.js';
 import { badRequest, conflict, notFound } from '../utils/httpError.js';
 
 const MAX_SHELVES = 30;
@@ -60,6 +61,7 @@ export async function deleteShelf(req, res) {
 export async function shelfBooks(req, res) {
   const shelf = await ownShelf(req);
   await shelf.populate('books.book', BOOK_CARD_FIELDS);
+  requestCoverColors(shelf.books.map((b) => b.book).filter(Boolean));
   const bookIds = shelf.books.map((b) => b.book?._id).filter(Boolean);
   const [entries, reviews] = await Promise.all([
     UserBook.find({ user: req.user._id, book: { $in: bookIds } }),

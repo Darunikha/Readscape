@@ -1,21 +1,22 @@
 /*
  * Books on the shelf, shown with PHOTOGRAPHS of their real spines.
  *
- * Fallback order (nothing is ever generated or styled to imitate a spine):
+ * What the Spines view shows, in order:
  *   1. verified spine photograph  2. angled photo showing the spine
- *   3. the real front cover (labelled as a cover)  4. a labelled "unavailable" placeholder
+ *   3. a plain spine in the main colour of the front cover (no lettering or
+ *      artwork, so it isn't mistaken for the real spine)
  *
  * Photos are cropped to the spine's bounding box (found during verification)
  * and rotated 90° when a horizontal spine needs to stand upright, or vice versa.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { BookOpen, ExternalLink, ImageOff, Search, Trash2 } from 'lucide-react';
+import { BookOpen, ExternalLink, Search, Trash2 } from 'lucide-react';
 import ShelfButton from './ShelfButton';
 import RereadCheckbox from './RereadCheckbox';
 import { useShelf } from '../../context/ShelfContext';
 import { useRemoveBook } from './useRemoveBook';
-import BookCover from './BookCover';
+import BookCover, { fallbackColor } from './BookCover';
 import { ProgressBar, StarRating } from '../ui';
 import { api } from '../../lib/api';
 import { authorLine, cn, coverUrl, SHELVES } from '../../lib/utils';
@@ -52,8 +53,13 @@ export const uprightHeight = (book) => 172 + (hash(book.olId) % 6) * 6; // 172�
 export function uprightWidth(book) {
   const h = uprightHeight(book);
   if (hasPhoto(book)) return Math.round(clamp(h / photoGeom(book.spine).ratio, 18, 64));
-  return 40; // labelled placeholder (searching / no photo) — never the cover
+  // Plain spine: thicker books look thicker. While searching there's room for the label.
+  if (isPending(book)) return 40;
+  return Math.round(clamp((book.pageCount || 340) / 11, 22, 46));
 }
+
+// The stand-in cover's colour is used until the real one is known, or if there's no cover picture.
+export const plainColor = (book) => book.coverColor?.hex || fallbackColor(book.title);
 export const lyingLength = (book) => 132 + (hash(book.olId) % 6) * 7; // 132–167px
 export const lyingThickness = (book) => Math.round(clamp(lyingLength(book) / photoGeom(book.spine).ratio, 16, 40));
 export const stackWidth = (entries) => Math.max(...entries.map((e) => lyingLength(e.book))) + 12;
@@ -169,7 +175,7 @@ export function BookOnShelf({ entry, children, onProgress, className }) {
           <div className="mt-2 border-t border-cocoa/10 pt-2">
             {hasPhoto(book) ? <SpineSource spine={book.spine} /> : (
               <p className="text-[11.5px] text-cocoa-400">
-                {isPending(book) ? 'Searching for a photo of the real spine…' : 'No verified photo of this book’s spine was found.'}
+                {isPending(book) ? 'Searching for a photo of the real spine…' : 'No photo of this book’s spine was found, so it’s shown in a plain colour.'}
               </p>
             )}
             <Link to={`/book/${book.olId}#spine`} className="mt-0.5 block text-[11.5px] font-medium text-silver-700 hover:underline">
@@ -199,26 +205,37 @@ export function BookOnShelf({ entry, children, onProgress, className }) {
 const linkProps = (book) => ({ to: `/book/${book.olId}`, 'aria-label': `${book.title} by ${authorLine(book.authors)}` });
 const bookShadow = '3px 2px 6px -2px rgb(60 35 18 / 0.5), 1px 0 0 rgb(0 0 0 / 0.12)';
 
-/**
- * Clearly labelled placeholder for a book with no verified spine photo.
- * Dashed and translucent so it can never be mistaken for a real spine;
- * the plain title is there only so you can tell which book it is.
- */
-function PlaceholderSpine({ book, width, height, pending }) {
+/** Shown only while a photo is still being searched for. */
+function SearchingSpine({ book, width, height }) {
   return (
     <span
-      className={cn('relative flex flex-col items-center gap-1.5 overflow-hidden rounded-[3px] border border-dashed border-cocoa/35 bg-oat-50/45 py-2 text-cocoa-500', pending && 'border-silver-600/50')}
+      className="relative flex flex-col items-center gap-1.5 overflow-hidden rounded-[3px] border border-dashed border-silver-600/50 bg-oat-50/45 py-2 text-cocoa-500"
       style={{ width, height }}
     >
-      {pending && <span className="skeleton absolute inset-0 rounded-none opacity-50" />}
-      {pending ? <Search className="relative size-3.5 shrink-0 animate-pulse" /> : <ImageOff className="relative size-3.5 shrink-0" />}
+      <span className="skeleton absolute inset-0 rounded-none opacity-50" />
+      <Search className="relative size-3.5 shrink-0 animate-pulse" />
       <span className="relative min-h-0 flex-1 overflow-hidden text-[10px] leading-none font-medium text-ellipsis whitespace-nowrap text-cocoa-600 [writing-mode:vertical-rl]">{book.title}</span>
-      <span className="relative shrink-0 text-[8px] font-semibold tracking-[0.12em] whitespace-nowrap text-cocoa-400 uppercase [writing-mode:vertical-rl]">{pending ? 'Finding spine' : 'No spine photo'}</span>
+      <span className="relative shrink-0 text-[8px] font-semibold tracking-[0.12em] whitespace-nowrap text-cocoa-400 uppercase [writing-mode:vertical-rl]">Finding spine</span>
     </span>
   );
 }
 
-/** An upright book: spine photo, else front cover, else a labelled placeholder. */
+/** A plain spine in the cover's colour, with only soft shading to give it a rounded edge. */
+function PlainSpine({ book, width, height }) {
+  return (
+    <span
+      className="block rounded-[3px] transition-colors duration-500"
+      style={{
+        width,
+        height,
+        backgroundColor: plainColor(book),
+        backgroundImage: 'linear-gradient(90deg, rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.16) 28%, rgb(255 255 255 / 0) 62%, rgb(0 0 0 / 0.18))',
+      }}
+    />
+  );
+}
+
+/** An upright book: its spine photo, else a plain spine in the cover’s colour. */
 export function UprightBook({ entry, onProgress }) {
   const { book } = entry;
   const [failed, setFailed] = useState(false);
@@ -229,8 +246,10 @@ export function UprightBook({ entry, onProgress }) {
   let body;
   if (hasPhoto(book) && !failed) {
     body = <SpinePhoto spine={book.spine} width={width} height={height} className="rounded-[2px]" onFail={() => setFailed(true)} />;
+  } else if (isPending(book)) {
+    body = <SearchingSpine book={book} width={width} height={height} />;
   } else {
-    body = <PlaceholderSpine book={book} width={width} height={height} pending={isPending(book)} />;
+    body = <PlainSpine book={book} width={width} height={height} />;
   }
 
   return (
@@ -238,7 +257,8 @@ export function UprightBook({ entry, onProgress }) {
       <Link
         {...linkProps(book)}
         className="relative block transition duration-300 ease-out group-hover/book:-translate-y-2 group-hover/book:brightness-[1.06] focus-visible:-translate-y-2"
-        style={{ boxShadow: hasPhoto(book) && !failed ? bookShadow : undefined }}
+        style={{ boxShadow: isPending(book) && !hasPhoto(book) ? undefined : bookShadow }}
+        title={hasPhoto(book) && !failed ? undefined : book.title}
       >
         {body}
       </Link>
@@ -350,6 +370,15 @@ export function useSpineLookups(entries, reload) {
   const unchecked = books.filter((b) => !b.spine?.status && !requested.current.has(b.olId)).map((b) => b.olId);
   const pending = books.some((b) => isPending(b));
   const uncheckedKey = unchecked.join(',');
+  // Cover colours are worked out in the background; look again a few times until they arrive.
+  const uncoloured = books.filter((b) => b.coverId && !b.coverColor?.hex && !hasPhoto(b) && !isPending(b)).length;
+  const colourChecks = useRef(0);
+
+  useEffect(() => {
+    if (!uncoloured || colourChecks.current >= 8) return undefined;
+    const t = setTimeout(() => { colourChecks.current += 1; reload(); }, 3000);
+    return () => clearTimeout(t);
+  }, [uncoloured, entries, reload]);
 
   useEffect(() => {
     if (!uncheckedKey) return;
