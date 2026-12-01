@@ -25,8 +25,10 @@ function WelcomeBanner({ name }) {
       <div className="relative grid items-center md:grid-cols-[38%_1fr]">
         <div className="relative hidden h-full min-h-[220px] md:block">
           <Sprig className="absolute top-3 left-8 h-32 w-24" />
-          <Teacup className="absolute bottom-5 left-16 w-32" />
-          <BookStack className="absolute right-0 bottom-3 w-44" tones={['silver', 'mist', 'rose']} />
+          <div className="absolute inset-x-3 bottom-3 flex items-end justify-center gap-1">
+            <Teacup className="w-2/5 max-w-32" />
+            <BookStack className="w-3/5 max-w-44" tones={['silver', 'mist', 'rose']} />
+          </div>
         </div>
         <div className="relative px-6 py-10 text-center sm:py-12 md:pr-28">
           <Bow className="mx-auto h-10 w-14" />
@@ -39,7 +41,7 @@ function WelcomeBanner({ name }) {
           <Flourish className="mx-auto mt-3 w-44 opacity-80" />
         </div>
       </div>
-      <Sprig className="absolute -right-2 bottom-0 hidden h-36 w-28 lg:block" flip />
+      <Sprig className="absolute right-1 bottom-0 hidden h-36 w-28 lg:block" flip />
     </section>
   );
 }
@@ -66,10 +68,10 @@ function ShelfCards({ counts, loading }) {
             key={key}
             to={`/shelf?shelf=${key}`}
             style={{ animationDelay: `${i * 70}ms` }}
-            className={`group relative flex animate-rise items-center gap-3 overflow-hidden rounded-2xl border border-cocoa/8 p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:min-h-[150px] ${bg}`}
+            className={`group relative flex animate-rise items-center gap-3 overflow-hidden rounded-2xl border border-cocoa/8 p-4 sm:flex-col sm:pb-16 sm:text-center xl:flex-row xl:pb-4 xl:text-left transition duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:min-h-[150px] ${bg}`}
           >
             <div className="shrink-0 transition duration-300 group-hover:scale-[1.03]"><Art /></div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 sm:flex-none xl:flex-1">
               <h3 className="font-serif text-[22px] leading-tight font-semibold">{label}</h3>
               {loading ? <Skeleton className="mt-2 h-4 w-16" /> : <p className="mt-1 text-cocoa-500">{pluralize(counts?.[key] || 0, 'book')}</p>}
             </div>

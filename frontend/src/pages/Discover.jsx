@@ -91,7 +91,6 @@ export default function Discover() {
     <div className="space-y-10">
       <header className="relative overflow-hidden rounded-3xl border border-cocoa/10 bg-oat-50 px-6 py-8 shadow-soft sm:px-10">
         <Sprig className="absolute -top-2 right-4 hidden h-36 w-28 opacity-90 sm:block" flip />
-        <Sprig className="absolute -bottom-10 right-28 hidden h-28 w-20 opacity-60 md:block" />
         <p className="eyebrow">Discover</p>
         <h1 className="mt-1 max-w-xl text-[36px] leading-[1.05] sm:text-[44px]">Find your next favourite book</h1>
         <form onSubmit={submit} className="relative mt-5 max-w-xl" role="search">
@@ -169,7 +168,7 @@ export default function Discover() {
                   className={cn('group relative overflow-hidden rounded-2xl border border-cocoa/8 px-5 py-6 transition hover:-translate-y-0.5 hover:shadow-lift', GENRE_TONES[i % GENRE_TONES.length])}
                 >
                   <span className="relative z-10 font-serif text-xl font-semibold">{g.name}</span>
-                  <Sprig className="absolute -right-3 -bottom-5 h-20 w-16 opacity-50 transition group-hover:opacity-80" />
+                  <Sprig className="absolute right-1.5 bottom-0 h-16 w-12 opacity-50 transition group-hover:opacity-80" />
                 </Link>
               ))}
             </div>

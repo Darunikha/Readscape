@@ -14,7 +14,7 @@ export function BookCard({ book, className }) {
   const { statusOf } = useShelf();
   const status = statusOf(book.olId);
   return (
-    <div className={cn('group relative w-full', className)}>
+    <div className={cn('group relative', className || 'w-full')}>
       <Link to={`/book/${book.olId}`} className="block rounded-md">
         <BookCover book={book} className="w-full transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lift" />
       </Link>
@@ -38,7 +38,7 @@ export function BookCard({ book, className }) {
 
 export function BookCardSkeleton({ className }) {
   return (
-    <div className={cn('w-full', className)}>
+    <div className={className || 'w-full'}>
       <Skeleton className="aspect-[2/3] w-full rounded-md" />
       <Skeleton className="mt-3 h-4 w-4/5" />
       <Skeleton className="mt-2 h-3 w-1/2" />

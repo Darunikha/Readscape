@@ -44,6 +44,7 @@ function RatingSummary({ stats, olRating }) {
 function Description({ text }) {
   const [open, setOpen] = useState(false);
   if (!text) return <p className="text-cocoa-400 italic">No description available for this book yet.</p>;
+  text = text.replace(/\*\*|__/g, '');
   const long = text.length > 700;
   return (
     <div>

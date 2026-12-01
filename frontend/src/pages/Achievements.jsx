@@ -68,7 +68,7 @@ export default function Achievements() {
   return (
     <div className="space-y-9">
       <header className="relative overflow-hidden rounded-3xl border border-cocoa/10 bg-mist/60 px-6 py-8 sm:px-10">
-        <Sprig className="absolute -right-2 -bottom-4 hidden h-40 w-32 opacity-90 sm:block" flip />
+        <Sprig className="absolute right-2 bottom-0 hidden h-40 w-32 opacity-90 sm:block" flip />
         <p className="eyebrow">Your milestones</p>
         <h1 className="mt-1 text-[40px] leading-none sm:text-[46px]">Achievements</h1>
         {data ? (

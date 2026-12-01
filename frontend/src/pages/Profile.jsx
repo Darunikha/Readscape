@@ -296,7 +296,7 @@ export default function Profile() {
           <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
             <GoalCard challenge={challenge} editable={isMe} onChange={reload} />
             <section className="card relative overflow-hidden p-6">
-              <BookStack className="pointer-events-none absolute -right-4 -bottom-4 w-32 opacity-70" tones={['mist', 'rose', 'silver']} />
+              <BookStack className="pointer-events-none absolute right-3 bottom-2 w-28 opacity-70" tones={['mist', 'rose', 'silver']} />
               <h2 className="font-serif text-[24px] font-semibold">Favourite genres</h2>
               {user.favouriteGenres?.length ? (
                 <div className="mt-4 flex max-w-[80%] flex-wrap gap-2">{user.favouriteGenres.map((g) => <span key={g} className="chip bg-mist/60">{g}</span>)}</div>

@@ -100,7 +100,7 @@ function ShelfRow({ entry, onProgress }) {
   const removeBook = useRemoveBook();
   const collection = entry.collectionId ? customShelves.find((s) => s._id === entry.collectionId) : null;
   return (
-    <div className="card flex items-center gap-4 p-3 pr-4 transition hover:shadow-lift sm:gap-5">
+    <div className="card flex flex-wrap items-center gap-x-4 gap-y-2 p-3 pr-4 transition hover:shadow-lift sm:flex-nowrap sm:gap-5">
       <Link to={`/book/${book.olId}`}><BookCover book={book} size="S" className="w-12 sm:w-14" /></Link>
       <div className="min-w-0 flex-1">
         <Link to={`/book/${book.olId}`} className="font-serif text-lg leading-tight font-semibold hover:underline">{book.title}</Link>
@@ -111,7 +111,8 @@ function ShelfRow({ entry, onProgress }) {
           </button>
         )}
       </div>
-      <RereadCheckbox book={book} className="shrink-0 text-[13px]" />
+      <div className="flex w-full items-center justify-end gap-3 sm:contents">
+      <RereadCheckbox book={book} className="mr-auto shrink-0 text-[13px] sm:mr-0" />
       <div className="hidden w-24 lg:block">{entry.myRating ? <StarRating value={entry.myRating} size="sm" /> : <span className="text-[13px] text-cocoa-300">Not rated</span>}</div>
       <div className="hidden w-28 text-[13px] text-cocoa-400 sm:block">{formatDate(entry.status === 'read' ? entry.finishedAt || entry.createdAt : entry.createdAt)}</div>
       <ShelfButton book={book} variant="icon" />
@@ -126,6 +127,7 @@ function ShelfRow({ entry, onProgress }) {
           <Trash2 className="size-4" />
         </button>
       )}
+      </div>
     </div>
   );
 }

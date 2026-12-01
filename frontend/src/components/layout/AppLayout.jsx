@@ -112,7 +112,7 @@ function Topbar() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search for books or authors…"
+            placeholder="Search books…"
             aria-label="Search books"
             className="w-full rounded-full border border-cocoa/15 bg-oat-50/90 py-2.5 pr-4 pl-11 text-[15px] outline-none transition placeholder:text-cocoa-400 focus:border-silver-600 focus:ring-3 focus:ring-mist/70"
           />

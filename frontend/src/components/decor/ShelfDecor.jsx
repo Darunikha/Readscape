@@ -205,7 +205,7 @@ export function LyingBooks({ className, count = 3, width = 136 }) {
   ].slice(0, count);
   const top = books.at(-1)[1];
   return (
-    <svg viewBox={`0 ${top - 4} 140 ${128 - top}`} className={cn('block shrink-0', className)} style={{ width }} aria-hidden>
+    <svg viewBox={`0 ${top - 4} 140 ${132 - top}`} className={cn('block shrink-0', className)} style={{ width }} aria-hidden>
       <ellipse cx="70" cy="125" rx="64" ry="3" fill={INK} opacity=".16" />
       {books.map(([x, y, w, h, c], i) => (
         <g key={i}>

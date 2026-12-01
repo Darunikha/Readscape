@@ -63,7 +63,7 @@ export default function GoalCard({ challenge, onChange, editable = true, classNa
   return (
     <section className={`card relative overflow-hidden p-6 ${className}`}>
       <Bow className="absolute top-3 right-4 h-9 w-12 opacity-80" />
-      <BookStack className="pointer-events-none absolute -right-3 -bottom-3 hidden w-32 opacity-90 sm:block" tones={['silver', 'rose', 'mist']} />
+      <BookStack className="pointer-events-none absolute right-3 bottom-2 hidden w-32 opacity-90 sm:block" tones={['silver', 'rose', 'mist']} />
       <div className="relative max-w-[78%] sm:max-w-[62%]">
         <div className="flex items-center gap-2.5">
           <span className="inline-flex size-9 items-center justify-center rounded-full bg-cocoa-100"><Target className="size-[18px] text-cocoa" /></span>

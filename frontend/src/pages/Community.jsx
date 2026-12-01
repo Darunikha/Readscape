@@ -66,7 +66,7 @@ export default function Community() {
   return (
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-3xl border border-cocoa/10 bg-silver-100/80 px-6 py-8 sm:px-10">
-        <Sprig className="absolute -right-2 -bottom-4 h-36 w-28 opacity-80" flip />
+        <Sprig className="absolute right-2 bottom-0 hidden h-36 w-28 opacity-80 sm:block" flip />
         <p className="eyebrow">Community</p>
         <h1 className="mt-1 text-[38px] leading-none sm:text-[44px]">Fellow readers</h1>
         <p className="mt-2 max-w-lg text-cocoa-600">See what the people you follow are reading, and discover thoughtful reviews from the Readscape community.</p>
