@@ -130,9 +130,9 @@ function ShelfRow({ entry, onProgress }) {
   );
 }
 
-function ListSection({ title, entries, onProgress }) {
+function ListSection({ id, title, entries, onProgress }) {
   return (
-    <section className="space-y-3">
+    <section id={id && `shelf-${id}`} className="scroll-mt-24 space-y-3">
       <h2 className="font-serif text-[24px] font-semibold">{title} <span className="text-base font-normal text-cocoa-400">{entries.length}</span></h2>
       {entries.length ? entries.map((e) => <ShelfRow key={e.book._id} entry={e} onProgress={onProgress} />) : <p className="text-cocoa-400">No books here.</p>}
     </section>
@@ -288,7 +288,7 @@ export default function Bookshelf() {
         <ErrorState error={error} onRetry={reload} />
       ) : view === 'list' ? (
         <div className="space-y-8">
-          {SECTIONS.map((s) => <ListSection key={s.key} title={s.title} entries={groups[s.key]} onProgress={openProgress} />)}
+          {SECTIONS.map((s) => <ListSection key={s.key} id={s.key} title={s.title} entries={groups[s.key]} onProgress={openProgress} />)}
           {customShelves.map((shelf) => (
             <CustomCompartment key={shelf._id} shelf={shelf} query={query} view="list" onProgress={openProgress} />
           ))}

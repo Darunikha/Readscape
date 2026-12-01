@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Camera, Globe, Lock, Pencil, UserCheck, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useShelf } from '../context/ShelfContext';
@@ -168,13 +168,12 @@ function ConnectionsModal({ username, type, onClose }) {
   );
 }
 
-function PublicShelf({ username, isMe }) {
-  const [status, setStatus] = useState('reading');
+function PublicShelf({ username, isMe, status, onStatus }) {
   const { version } = useShelf();
   const { data, error, reload } = useApi(`/users/${username}/shelf?status=${status}`, [version]);
   return (
     <div className="space-y-5">
-      <Segmented value={status} onChange={setStatus} size="sm" options={Object.values(SHELVES).map((s) => ({ value: s.key, label: s.label }))} />
+      <Segmented value={status} onChange={onStatus} size="sm" options={Object.values(SHELVES).map((s) => ({ value: s.key, label: s.label }))} />
       {error ? <ErrorState error={error} onRetry={reload} /> : !data ? (
         <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3]" />)}</div>
       ) : data.entries.length === 0 ? (
@@ -222,10 +221,13 @@ export default function Profile() {
   const { version } = useShelf();
   const { data, error, reload, setData } = useApi(`/users/${username}`, [version, me]);
   const [tab, setTab] = useState('shelf');
+  const [shelfStatus, setShelfStatus] = useState('reading');
   const [connections, setConnections] = useState(null);
+  const tabsRef = useRef(null);
+  const navigate = useNavigate();
   const editOpen = params.get('edit') === '1' && (!param || param === me.username);
 
-  useEffect(() => { setTab('shelf'); }, [username]);
+  useEffect(() => { setTab('shelf'); setShelfStatus('reading'); }, [username]);
 
   if (error && !data) return <ErrorState error={error} onRetry={reload} className="mt-6" />;
   if (!data) {
@@ -234,6 +236,17 @@ export default function Profile() {
 
   const { user, stats, isMe, challenge } = data;
   const onFollow = (_u, following, followers) => setData((d) => ({ ...d, user: { ...d.user, isFollowing: following }, stats: d.stats && { ...d.stats, followers } }));
+
+  const showTab = (name) => {
+    setTab(name);
+    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  // Your own counts open that shelf in your bookcase; another reader's show it here on their profile.
+  const openShelf = (status) => {
+    if (isMe) { navigate(`/shelf?shelf=${status}`); return; }
+    setShelfStatus(status);
+    showTab('shelf');
+  };
 
   return (
     <div className="space-y-8">
@@ -266,10 +279,10 @@ export default function Profile() {
         <>
           <section className="grid grid-cols-3 gap-3 sm:grid-cols-6">
             {[
-              ['Books read', stats.read, () => setTab('shelf')],
-              ['Reading', stats.reading, () => setTab('shelf')],
-              ['Want to read', stats.want, () => setTab('shelf')],
-              ['Reviews', stats.reviews, () => setTab('reviews')],
+              ['Books read', stats.read, () => openShelf('read')],
+              ['Reading', stats.reading, () => openShelf('reading')],
+              ['Want to read', stats.want, () => openShelf('want')],
+              ['Reviews', stats.reviews, () => showTab('reviews')],
               ['Followers', stats.followers, () => setConnections('followers')],
               ['Following', stats.following, () => setConnections('following')],
             ].map(([label, value, onClick], i) => (
@@ -293,9 +306,9 @@ export default function Profile() {
             </section>
           </div>
 
-          <section className="space-y-5">
+          <section ref={tabsRef} className="scroll-mt-24 space-y-5">
             <Segmented value={tab} onChange={setTab} options={[{ value: 'shelf', label: 'Bookshelf' }, { value: 'reviews', label: 'Reviews' }, { value: 'activity', label: 'Activity' }]} />
-            {tab === 'shelf' && <PublicShelf username={username} isMe={isMe} />}
+            {tab === 'shelf' && <PublicShelf username={username} isMe={isMe} status={shelfStatus} onStatus={setShelfStatus} />}
             {tab === 'reviews' && <ProfileReviews username={username} />}
             {tab === 'activity' && <ProfileActivity username={username} isMe={isMe} />}
           </section>
