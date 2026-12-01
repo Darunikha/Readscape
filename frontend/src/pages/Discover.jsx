@@ -106,7 +106,8 @@ export default function Discover() {
           {input && <button type="button" onClick={() => { setInput(''); if (q) back(); }} className="absolute top-1/2 right-24 -translate-y-1/2 text-cocoa-400 hover:text-cocoa" aria-label="Clear"><X className="size-4" /></button>}
           <button type="submit" className="btn-primary absolute top-1/2 right-1.5 -translate-y-1/2 py-2" disabled={input.trim().length < 2}>Search</button>
         </form>
-        <div className="no-scrollbar -mx-6 mt-5 flex gap-2 overflow-x-auto px-6 sm:mx-0 sm:flex-wrap sm:px-0">
+        {/* vertical padding keeps the selected chip's outline from being clipped while the row can scroll */}
+        <div className="no-scrollbar -mx-6 mt-3.5 flex gap-2 overflow-x-auto px-6 py-1.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           {genres.data?.genres.map((g) => (
             <button
               key={g.slug}
