@@ -42,7 +42,7 @@ export function TrailingPlant({ className, trail = 120, side = 'left' }) {
   const strands = side === 'left' ? [[26, -1], [44, 1]] : [[62, 1], [44, -1]];
   return (
     <div className={cn('relative', className)} aria-hidden>
-      <svg viewBox="0 0 90 112" className="block h-[112px] w-[90px]">
+      <svg viewBox="0 0 90 112" className="block h-[112px] w-[90px] overflow-visible">
         {[[45, 20, -95, 1.2], [30, 30, -140, 1.2], [60, 28, -40, 1.2], [22, 46, -170, 1.1], [68, 44, -10, 1.1], [38, 40, -120, 1], [52, 38, -60, 1], [45, 50, -90, 0.9], [14, 34, -150, 0.9], [76, 32, -30, 0.9]].map(([x, y, r, s], i) => (
           <Leaf key={i} x={x} y={y} r={r} s={s} tone={i} />
         ))}
@@ -50,7 +50,7 @@ export function TrailingPlant({ className, trail = 120, side = 'left' }) {
         <path d="M16 62h58v5H16z" fill={CERAMIC_SHADE} stroke={INK} strokeWidth="1.1" />
         <path d="M24 74c2 14 4 24 9 30" stroke={PAPER} strokeWidth="3" strokeLinecap="round" opacity=".9" fill="none" />
       </svg>
-      <svg viewBox={`0 0 90 ${trail}`} className="pointer-events-none absolute top-[60px] left-0 z-20" style={{ width: 90, height: trail }}>
+      <svg viewBox={`0 0 90 ${trail}`} className="pointer-events-none absolute top-[60px] left-0 z-20 overflow-visible" style={{ width: 90, height: trail }}>
         {strands.map(([x0, dir], si) => {
           const pts = Array.from({ length: Math.floor(trail / 14) }, (_, i) => [x0 + Math.sin(i * 0.9 + si) * 6 * dir, 6 + i * 14]);
           return (

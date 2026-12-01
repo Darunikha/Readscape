@@ -35,7 +35,7 @@ const SECTIONS = [
     title: 'Want to Read',
     empty: 'Save the stories you’re dreaming of reading next.',
     left: <><FramedPrint /><CandleJar className="ml-2" /></>,
-    right: <><LyingBooks width={110} /><TrailingPlant trail={170} side="right" className="-ml-6 mb-[52px]" /></>,
+    right: <><LyingBooks width={110} /><TrailingPlant trail={150} side="right" className="-ml-3" /></>,
   },
   {
     key: 'read',
