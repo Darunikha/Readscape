@@ -4,7 +4,8 @@ import Review from '../models/Review.js';
 import UserBook from '../models/UserBook.js';
 import CustomShelf from '../models/CustomShelf.js';
 import * as ol from '../services/openLibrary.js';
-import { reliableSearch } from '../services/searchService.js';
+import { reliableSearch, withBackup } from '../services/searchService.js';
+import { subgenresFor } from '../utils/subgenres.js';
 import { getBookByOlId } from '../services/bookService.js';
 import { GENRES, genreByName, genreBySlug } from '../utils/genres.js';
 import { badRequest } from '../utils/httpError.js';
@@ -36,7 +37,9 @@ async function withFallback(fetcher, filter, limit) {
 }
 
 export function listGenres(_req, res) {
-  res.json({ genres: GENRES.map(({ slug, name }) => ({ slug, name })) });
+  res.json({
+    genres: GENRES.map(({ slug, name }) => ({ slug, name, subgenres: subgenresFor(slug).map((s) => ({ slug: s.slug, name: s.name })) })),
+  });
 }
 
 export async function search(req, res) {
@@ -69,15 +72,22 @@ export async function newReleases(req, res) {
 export async function byGenre(req, res) {
   const genre = genreBySlug(req.params.slug);
   if (!genre) throw badRequest('Unknown genre');
+  const division = req.query.sub ? subgenresFor(genre.slug).find((s) => s.slug === req.query.sub) : null;
+  if (req.query.sub && !division) throw badRequest('Unknown sub-genre');
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = 24;
+  const about = { genre: { slug: genre.slug, name: genre.name }, division: division ? { slug: division.slug, name: division.name } : null };
+
+  const openLibrary = division
+    ? () => ol.popularByQuery(division.query, { page, limit })
+    : () => ol.booksBySubject(genre.slug, { limit, offset: (page - 1) * limit }).then((r) => ({ ...r, page }));
   try {
-    const { total, books } = await ol.booksBySubject(genre.slug, { limit, offset: (page - 1) * limit });
-    res.json({ genre: { slug: genre.slug, name: genre.name }, total, page, books });
+    res.json({ ...about, ...(await withBackup(openLibrary, division ? division.google : `subject:"${genre.name}"`, page)) });
   } catch (err) {
-    const books = await localFallback({ genres: genre.name }, limit);
+    // Last resort: books of this genre already saved in Readscape (we can't tell divisions apart).
+    const books = division ? [] : await localFallback({ genres: genre.name }, limit);
     if (!books.length) throw err;
-    res.json({ genre: { slug: genre.slug, name: genre.name }, total: books.length, page: 1, books, fallback: true });
+    res.json({ ...about, total: books.length, page: 1, books, fallback: true });
   }
 }
 

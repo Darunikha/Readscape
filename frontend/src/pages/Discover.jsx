@@ -11,7 +11,7 @@ import { cn } from '../lib/utils';
 const GENRE_TONES = ['bg-mist', 'bg-cocoa-100', 'bg-silver-100', 'bg-oat'];
 
 /** Paged results for a search query or a genre. */
-function ResultsGrid({ path, title, subtitle, onBack }) {
+function ResultsGrid({ path, title, subtitle, onBack, divisions }) {
   const [state, setState] = useState({ books: [], page: 1, total: 0, loading: true, error: null, more: false });
 
   const load = async (page) => {
@@ -42,6 +42,7 @@ function ResultsGrid({ path, title, subtitle, onBack }) {
           {subtitle && <p className="mt-1.5 text-cocoa-500">{!state.loading && state.total ? `${state.total.toLocaleString()} books · ` : ''}{subtitle}</p>}
         </div>
       </div>
+      {divisions}
       {state.source === 'google' && <p className="rounded-xl bg-mist/60 px-4 py-2.5 text-sm text-cocoa-700">Open Library is slow right now, so these results come from Google Books.</p>}
       {state.fallback && <p className="rounded-xl bg-mist/60 px-4 py-2.5 text-sm text-cocoa-700">The book catalogue is unreachable right now — showing books from Readscape’s library instead.</p>}
       {state.error && !state.books.length ? (
@@ -70,6 +71,7 @@ export default function Discover() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
   const genreSlug = params.get('genre') || '';
+  const subSlug = params.get('sub') || '';
   const [input, setInput] = useState(q);
   const genres = useApi('/books/genres');
 
@@ -81,7 +83,9 @@ export default function Discover() {
   };
 
   const back = () => setParams({});
-  const genreName = genres.data?.genres.find((g) => g.slug === genreSlug)?.name || 'Genre';
+  const genre = genres.data?.genres.find((g) => g.slug === genreSlug);
+  const genreName = genre?.name || 'Genre';
+  const division = genre?.subgenres?.find((s) => s.slug === subSlug);
 
   return (
     <div className="space-y-10">
@@ -119,7 +123,28 @@ export default function Discover() {
       {q ? (
         <ResultsGrid key={`q-${q}`} path={`/books/search?q=${encodeURIComponent(q)}`} title={`“${q}”`} subtitle="Search results" onBack={back} />
       ) : genreSlug ? (
-        <ResultsGrid key={`g-${genreSlug}`} path={`/books/genre/${genreSlug}`} title={genreName} subtitle="Browse by genre" onBack={back} />
+        <ResultsGrid
+          key={`g-${genreSlug}-${subSlug}`}
+          path={`/books/genre/${genreSlug}${subSlug ? `?sub=${encodeURIComponent(subSlug)}` : ''}`}
+          title={division?.name || genreName}
+          subtitle={division ? genreName : 'Browse by genre'}
+          onBack={back}
+          divisions={genre?.subgenres?.length > 0 && (
+            <nav className="flex flex-wrap gap-2" aria-label={`${genreName} divisions`}>
+              {[{ slug: '', name: `All ${genreName}` }, ...genre.subgenres].map((s) => (
+                <button
+                  key={s.slug || 'all'}
+                  type="button"
+                  aria-pressed={subSlug === s.slug}
+                  onClick={() => setParams(s.slug ? { genre: genreSlug, sub: s.slug } : { genre: genreSlug })}
+                  className={cn('chip px-4 py-1.5', subSlug === s.slug ? 'chip-active' : 'hover:border-cocoa/30 hover:bg-mist/50')}
+                >
+                  {s.name}
+                </button>
+              ))}
+            </nav>
+          )}
+        />
       ) : (
         <>
           <DiscoverRow path="/books/trending" title="Trending today" icon={Flame} subtitle={() => 'What readers are opening right now'} />

@@ -34,8 +34,12 @@ async function fromGoogle(query) {
   return { books, total: books.length, page: 1, source: 'google' };
 }
 
-export async function reliableSearch(query, page = 1) {
-  const openLibrary = () => searchBooks(query, { page, limit: 24 })
+/**
+ * Runs an Open Library lookup with Google Books as the stand-in: if Open Library
+ * hasn't answered after a few seconds (or fails), Google answers instead.
+ */
+export async function withBackup(openLibraryLookup, googleQuery, page = 1) {
+  const openLibrary = () => openLibraryLookup()
     .then(async (r) => ({ ...r, books: await preferKnownBooks(r.books), source: 'openlibrary' }));
   // Later pages only exist in the Open Library results.
   if (page > 1) return openLibrary();
@@ -56,7 +60,7 @@ export async function reliableSearch(query, page = 1) {
   }
 
   try {
-    const backup = await fromGoogle(query);
+    const backup = await fromGoogle(googleQuery);
     if (backup.books.length) {
       pending?.then(() => resetSearchHealth(), () => {}); // it recovered: use it again next time
       return backup;
@@ -67,3 +71,5 @@ export async function reliableSearch(query, page = 1) {
   // Google had nothing: give Open Library its full chance (throws if it truly is down).
   return pending || openLibrary();
 }
+
+export const reliableSearch = (query, page = 1) => withBackup(() => searchBooks(query, { page, limit: 24 }), query, page);

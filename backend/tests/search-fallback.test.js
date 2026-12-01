@@ -138,3 +138,22 @@ test('rejects made-up ids and cover addresses', async () => {
   // The foreign address is refused; at most the catalogue's own cover is filled in.
   assert.ok(!String(cover.body.entry.book.coverId).includes('evil.example'));
 });
+
+test('genres have divisions, served by either catalogue', async () => {
+  const { genres } = (await api().get('/api/books/genres')).body;
+  assert.ok(genres.every((g) => g.subgenres.length >= 4), 'every genre is divided');
+  const fantasy = genres.find((g) => g.slug === 'fantasy');
+  assert.ok(fantasy.subgenres.some((s) => s.name === 'Urban Fantasy'));
+
+  const ok = await api().get('/api/books/genre/fantasy?sub=urban-fantasy');
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.division.name, 'Urban Fantasy');
+  assert.equal(ok.body.source, 'openlibrary');
+
+  openLibrary = 'down';
+  const backup = await api().get('/api/books/genre/fantasy?sub=epic-fantasy');
+  assert.equal(backup.body.source, 'google');
+  assert.ok(backup.body.books.length > 0);
+
+  assert.equal((await api().get('/api/books/genre/fantasy?sub=nope')).status, 400);
+});

@@ -116,6 +116,13 @@ export async function findByIsbns(isbns) {
   return (data.docs || []).map((d) => ({ ...fromSearchDoc(d), isbns: d.isbn || [] })).filter(isWork);
 }
 
+/** The most-read books matching a catalogue query (used for genre divisions). */
+export async function popularByQuery(query, { page = 1, limit = 24 } = {}) {
+  const params = new URLSearchParams({ q: query, sort: 'readinglog', page: String(page), limit: String(limit), fields: SEARCH_FIELDS });
+  const data = await olFetch(`/search.json?${params}`, 60 * 60 * 1000);
+  return { total: data.numFound || 0, page, books: (data.docs || []).map(fromSearchDoc).filter(isWork) };
+}
+
 export async function trendingBooks(period = 'daily', limit = 12) {
   const allowed = ['daily', 'weekly', 'monthly', 'yearly', 'forever'];
   const p = allowed.includes(period) ? period : 'daily';
