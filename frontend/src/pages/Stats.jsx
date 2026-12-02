@@ -253,7 +253,7 @@ export default function Stats() {
         <Sprig className="absolute right-4 bottom-0 hidden h-36 w-28 opacity-90 sm:block" />
         <p className="eyebrow">Your reading life</p>
         <h1 className="mt-1 text-[40px] leading-none sm:text-[46px]">Reading stats</h1>
-        <p className="mt-2 max-w-md text-cocoa-500">What you’ve read, month by month. A book counts towards the year you finished it.</p>
+        <p className="mt-2 max-w-md text-cocoa-500">What you’ve read, month by month. A book counts towards the year you finished it.{data?.readEarlier > 0 && ` ${pluralize(data.readEarlier, 'book')} you read a while ago ${data.readEarlier === 1 ? 'isn’t' : 'aren’t'} in any year.`}</p>
         {data && (
           <label className="mt-5 inline-flex items-center gap-2.5 text-sm text-cocoa-600">
             Year

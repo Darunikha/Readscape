@@ -115,7 +115,7 @@ function ShelfRow({ entry, onProgress }) {
       <div className="flex w-full items-center justify-end gap-3 sm:contents">
       <RereadCheckbox book={book} className="mr-auto shrink-0 text-[13px] sm:mr-0" />
       <div className="hidden w-24 lg:block">{entry.myRating ? <StarRating value={entry.myRating} size="sm" /> : <span className="text-[13px] text-cocoa-300">Not rated</span>}</div>
-      <div className="hidden w-28 text-[13px] text-cocoa-400 sm:block">{formatDate(entry.status === 'read' ? entry.finishedAt || entry.createdAt : entry.createdAt)}</div>
+      <div className="hidden w-28 text-[13px] text-cocoa-400 sm:block">{entry.readEarlier ? 'Read earlier' : formatDate(entry.status === 'read' ? entry.finishedAt || entry.createdAt : entry.createdAt)}</div>
       <ShelfButton book={book} variant="icon" />
       {(collection || statusOf(book.olId)) && (
         <button

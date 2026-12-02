@@ -148,9 +148,11 @@ export default function BookDetail() {
             )}
           </div>
           <RereadCheckbox book={book} className="mt-4 flex" />
-          {detail.data.myEntry?.status === 'read' && detail.data.myEntry.finishedAt && (
+          {detail.data.myEntry?.status === 'read' && (detail.data.myEntry.finishedAt ? (
             <p className="mt-3 text-sm text-cocoa-400">You finished this on {formatDate(detail.data.myEntry.finishedAt)}</p>
-          )}
+          ) : (
+            <p className="mt-3 text-sm text-cocoa-400">You read this a while ago — it isn’t counted in any year or your goal.</p>
+          ))}
 
           <div className="mt-8">
             <h2 className="mb-3 font-serif text-2xl font-semibold">About this book</h2>

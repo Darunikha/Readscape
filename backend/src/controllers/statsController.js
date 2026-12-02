@@ -11,7 +11,8 @@ const MONTHS = 12;
 const TOP = 5;
 
 const pagesOf = (e) => e.totalPages || e.book?.pageCount || 0;
-const finishedOn = (e) => new Date(e.finishedAt || e.createdAt);
+// Books read earlier have no finish date, so they belong to no particular year.
+const finishedOn = (e) => (e.finishedAt ? new Date(e.finishedAt) : null);
 const bookSummary = (e, rating = null) => ({
   olId: e.book.olId, title: e.book.title, authors: e.book.authors || [], coverId: e.book.coverId ?? null, pages: pagesOf(e) || null, rating,
 });
@@ -29,11 +30,12 @@ function ranked(counts, limit = TOP) {
  */
 export function computeStats(entries, ratings = new Map(), year = new Date().getFullYear()) {
   const finished = entries.filter((e) => e.status === 'read' && e.book);
-  const years = [...new Set(finished.map((e) => finishedOn(e).getFullYear()))];
+  const dated = finished.filter((e) => finishedOn(e));
+  const years = [...new Set(dated.map((e) => finishedOn(e).getFullYear()))];
   if (!years.includes(new Date().getFullYear())) years.push(new Date().getFullYear());
   years.sort((a, b) => b - a);
 
-  const inYear = finished.filter((e) => finishedOn(e).getFullYear() === year);
+  const inYear = dated.filter((e) => finishedOn(e).getFullYear() === year);
   const months = Array.from({ length: MONTHS }, (_, month) => ({ month, books: 0, pages: 0 }));
   const genres = new Map();
   const authors = new Map();
@@ -74,6 +76,7 @@ export function computeStats(entries, ratings = new Map(), year = new Date().get
     shortest: withPages.length > 1 ? bookSummary([...withPages].sort((a, b) => pagesOf(a) - pagesOf(b))[0], null) : null,
     favourites: byRating.filter((e) => rate(e) >= 4).slice(0, 3).map((e) => bookSummary(e, rate(e))),
     allTime: { books: finished.length, pages: finished.reduce((s, e) => s + pagesOf(e), 0) },
+    readEarlier: finished.length - dated.length,
   };
 }
 

@@ -44,6 +44,15 @@ test('ratings, longest book and favourites', () => {
   assert.deepEqual(s.favourites.map((b) => b.title), ['Alpha', 'Beta']);
 });
 
+test('books read earlier count in the all-time totals but in no year', () => {
+  const withOld = [...entries, { status: 'read', book: book(7, 'Childhood favourite', 'Ann', 200, ['Fantasy']), finishedAt: null, createdAt: new Date('2026-02-14') }];
+  const s = computeStats(withOld, ratings, 2026);
+  assert.equal(s.totals.books, 3, 'not counted as read this year');
+  assert.equal(s.months[1].books, 0, 'not placed in the month it was added');
+  assert.equal(s.allTime.books, 5);
+  assert.equal(s.readEarlier, 1);
+});
+
 test('a year with no books is empty, not an error', () => {
   const s = computeStats([], new Map(), 2026);
   assert.equal(s.totals.books, 0);

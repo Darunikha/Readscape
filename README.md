@@ -143,6 +143,10 @@ Ratings go up in **half stars** (click the left half of a star for half, the rig
 
 Click an author's name — on a book page, in the list view, in the hover card on your shelf, or in your top authors — to open their page: portrait, biography, birth and death dates, best-known work, main subjects and links (from Open Library), their most popular books, and the books of theirs on your own shelves. If Open Library is slow or down, their books still appear from Google Books.
 
+## Books you read a while ago
+
+Choosing **Read** for a book asks when you finished it: just now, on a certain day, or "a while ago". A book read long ago keeps its own date, or no date at all, so it doesn't count as read today: it stays out of this year's goal, the reading stats for the year and the recent-activity feed, but it still appears on your Read shelf and in your all-time totals. You can change this later with **Edit reading dates** on the book's page.
+
 ## Importing from Goodreads
 
 On Goodreads, open **My Books → Import and export → Export Library** and download the CSV. In Readscape, click **Import** on My Bookshelf (or on your Profile) and choose the file. Books are matched by ISBN, then by title and author; anything that can't be matched confidently is listed rather than guessed. Shelves, dates read, page counts, read count, ratings, reviews and your other shelves (as custom shelves) come across. Books already in your library aren't changed.

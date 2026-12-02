@@ -40,6 +40,7 @@ export default function ProgressModal({ entry, onClose, onChanged }) {
       totalPages: entry.totalPages || '',
       startedAt: toInputDate(entry.startedAt),
       finishedAt: toInputDate(entry.finishedAt),
+      earlier: entry.status === 'read' && !entry.finishedAt, // read before, date unknown
     });
   }, [entry]);
 
@@ -58,7 +59,7 @@ export default function ProgressModal({ entry, onClose, onChanged }) {
       totalPages: form.totalPages === '' ? null : Number(form.totalPages),
       currentPage: Number(form.currentPage) || 0,
       startedAt: form.startedAt || null,
-      finishedAt: form.status === 'read' ? form.finishedAt || todayInput() : form.status === 'dnf' ? null : form.finishedAt || null,
+      finishedAt: form.status === 'read' ? (form.earlier ? null : form.finishedAt || todayInput()) : form.status === 'dnf' ? null : form.finishedAt || null,
       ...overrides,
     };
     if (payload.totalPages !== null && (!Number.isInteger(payload.totalPages) || payload.totalPages < 1)) {
@@ -163,11 +164,18 @@ export default function ProgressModal({ entry, onClose, onChanged }) {
               </Field>
               {form.status !== 'dnf' && (
                 <Field label="Finished">
-                  <input type="date" value={form.finishedAt} max={todayInput()} min={form.startedAt || undefined} onChange={set('finishedAt')} className="input" />
+                  <input type="date" value={form.earlier ? '' : form.finishedAt} max={todayInput()} min={form.startedAt || undefined} onChange={(e) => { set('finishedAt')(e); setForm((f) => ({ ...f, earlier: false })); }} className="input" disabled={form.status === 'read' && form.earlier} />
                 </Field>
               )}
             </div>
           </div>
+        )}
+
+        {form.status === 'read' && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-oat-100/70 px-3.5 py-3 text-sm text-cocoa-600">
+            <input type="checkbox" checked={form.earlier} onChange={(e) => setForm((f) => ({ ...f, earlier: e.target.checked }))} className="mt-0.5 size-4 accent-cocoa" />
+            <span><span className="font-medium text-cocoa">I read this a while ago</span> — no date, so it doesn’t count towards any year or your goal.</span>
+          </label>
         )}
 
         {atEnd && (

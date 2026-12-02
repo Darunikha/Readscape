@@ -6,6 +6,7 @@ import { useToast } from './ToastContext';
 import ProgressModal from '../components/books/ProgressModal';
 import BookAddedAnimation from '../components/books/BookAddedAnimation';
 import GoalCelebration from '../components/books/GoalCelebration';
+import ReadWhenModal from '../components/books/ReadWhenModal';
 
 const ShelfContext = createContext(null);
 
@@ -22,6 +23,11 @@ export function ShelfProvider({ children }) {
   const [version, setVersion] = useState(0);
   const [progressEntry, setProgressEntry] = useState(null);
   const [addedEvent, setAddedEvent] = useState(null);
+  const [whenRequest, setWhenRequest] = useState(null); // asking when a book was read
+
+  /** Asks when a book was finished; resolves to the answer, or null if the reader cancels. */
+  const askWhenRead = useCallback((book) => new Promise((resolve) => setWhenRequest({ book, resolve })), []);
+  const answerWhen = useCallback((answer) => { setWhenRequest((r) => { r?.resolve(answer); return null; }); }, []);
 
   /** Plays the shelf animation: a spinning book, or a burning one for DNF (skipped for reduced motion). */
   const celebrate = useCallback((book, label, status) => {
@@ -57,13 +63,19 @@ export function ShelfProvider({ children }) {
 
   const setStatus = useCallback(async (book, status) => {
     const existing = entries[book.olId];
+    // Choosing Read asks when it was read, so books finished long ago aren't counted as read today.
+    let when = {};
+    if (status === 'read' && existing?.status !== 'read') {
+      when = await askWhenRead(book);
+      if (!when) return undefined;
+    }
     try {
       const { entry, unchanged } = existing
-        ? await api.patch(`/shelf/${existing._id}`, { status }).then((r) => ({ entry: r.entry }))
-        : await api.post('/shelf', { book: bookSummary(book), status });
+        ? await api.patch(`/shelf/${existing._id}`, { status, ...(when.readEarlier ? { finishedAt: null } : when) }).then((r) => ({ entry: r.entry }))
+        : await api.post('/shelf', { book: bookSummary(book), status, ...when });
       setEntries((m) => ({ ...m, [book.olId]: { _id: entry._id, olId: book.olId, status: entry.status, reread: entry.reread } }));
       if (!unchanged) {
-        toast.success(existing ? `Moved to ${SHELVES[status].label}` : `Added to ${SHELVES[status].label}`);
+        toast.success(`${existing ? 'Moved' : 'Added'} to ${SHELVES[status].label}${when.readEarlier ? ' — without a date, so it won’t count towards any year' : ''}`);
         celebrate(book, existing ? `Moved to ${SHELVES[status].label}` : `Added to ${SHELVES[status].label}`, status);
         bump();
       }
@@ -72,7 +84,7 @@ export function ShelfProvider({ children }) {
       toast.error(err.message);
       throw err;
     }
-  }, [entries, toast, bump, celebrate]);
+  }, [entries, toast, bump, celebrate, askWhenRead]);
 
   const removeFromShelves = useCallback(async (book) => {
     const existing = entries[book.olId];
@@ -160,6 +172,7 @@ export function ShelfProvider({ children }) {
   return (
     <ShelfContext.Provider value={value}>
       {children}
+      <ReadWhenModal request={whenRequest} onAnswer={answerWhen} />
       <BookAddedAnimation key={addedEvent?.id} event={addedEvent} onDone={clearAdded} />
       <GoalCelebration version={version} />
       <ProgressModal entry={progressEntry} onClose={() => setProgressEntry(null)} onChanged={onEntryChanged} />

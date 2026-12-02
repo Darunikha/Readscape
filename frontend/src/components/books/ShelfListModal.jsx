@@ -52,7 +52,7 @@ export default function ShelfListModal({ open, onClose, title, entries = [] }) {
                   <p className="truncate text-[13px] text-cocoa-500">{authorLine(book.authors)}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12px] text-cocoa-400">
                     {e.status === 'reading' && <span className="flex w-36 items-center gap-2"><ProgressBar value={e.progress} size="sm" />{e.progress}%</span>}
-                    {e.status === 'read' && e.finishedAt && <span>Finished {formatDate(e.finishedAt)}</span>}
+                    {e.status === 'read' && (e.finishedAt ? <span>Finished {formatDate(e.finishedAt)}</span> : <span>Read earlier</span>)}
                     {e.status === 'dnf' && e.currentPage > 0 && <span>Stopped at page {e.currentPage}</span>}
                     {e.myRating ? <StarRating value={e.myRating} size="sm" /> : null}
                     {shelved[book.olId]?.reread && <span className="inline-flex items-center gap-1 text-silver-700"><Repeat className="size-3" /> Reread</span>}

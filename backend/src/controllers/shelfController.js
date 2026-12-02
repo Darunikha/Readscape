@@ -23,6 +23,8 @@ export function serializeEntry(entry, ratingsByBook = new Map()) {
     progress,
     startedAt: e.startedAt,
     finishedAt: e.finishedAt,
+    // A finished book with no finish date was read before, at an unknown time: it never counts towards a year or goal.
+    readEarlier: e.status === 'read' && !e.finishedAt,
     reread: Boolean(e.reread),
     createdAt: e.createdAt,
     updatedAt: e.updatedAt,
@@ -37,7 +39,14 @@ async function ratingsFor(userId) {
 }
 
 /** Applies a status change with the side-effects that make shelves feel automatic. */
-function applyStatus(entry, status, book) {
+/** Books marked as read long ago shouldn't show up in the feed as if finished just now. */
+const isBackdated = (entry) => entry.status === 'read' && (!entry.finishedAt || Date.now() - new Date(entry.finishedAt).getTime() > 36 * 60 * 60 * 1000);
+
+/**
+ * `finish` says when a book was finished: { date } for a given day, { earlier: true } for
+ * "a while ago, I don't remember" (no date, so it counts towards no year), or nothing for now.
+ */
+function applyStatus(entry, status, book, finish = {}) {
   const prev = entry.status;
   entry.status = status;
   if (!entry.totalPages && book?.pageCount) entry.totalPages = book.pageCount;
@@ -51,8 +60,10 @@ function applyStatus(entry, status, book) {
     }
     if (!entry.startedAt) entry.startedAt = new Date();
   } else if (status === 'read') {
-    if (!entry.finishedAt) entry.finishedAt = new Date();
-    if (!entry.startedAt) entry.startedAt = entry.finishedAt;
+    if (finish.earlier) entry.finishedAt = null;
+    else if (finish.date) entry.finishedAt = finish.date;
+    else if (!entry.finishedAt) entry.finishedAt = new Date();
+    if (!entry.startedAt && entry.finishedAt) entry.startedAt = entry.finishedAt;
     if (entry.totalPages) entry.currentPage = entry.totalPages;
   } else if (status === 'want') {
     entry.currentPage = 0;
@@ -165,8 +176,9 @@ export async function getEntryForBook(req, res) {
 
 /** Adds a book to a shelf, or moves it if it's already shelved (never duplicates). */
 export async function addToShelf(req, res) {
-  const { book: bookInput, status } = req.body || {};
+  const { book: bookInput, status, finishedAt, readEarlier } = req.body || {};
   if (!SHELF_STATUSES.includes(status)) throw badRequest('Please choose a shelf');
+  const finish = status === 'read' ? { earlier: readEarlier === true, date: finishedAt ? parseDate(finishedAt, 'finishedAt') : null } : {};
   const book = await upsertBookFromSummary(bookInput);
 
   let entry = await UserBook.findOne({ user: req.user._id, book: book._id });
@@ -180,20 +192,20 @@ export async function addToShelf(req, res) {
     entry = new UserBook({ user: req.user._id, book: book._id, status });
     created = true;
   }
-  applyStatus(entry, status, book);
+  applyStatus(entry, status, book, finish);
   try {
     await entry.save();
   } catch (err) {
     if (err.code === 11000) {
       // A parallel request created it first; treat it as a move.
       entry = await UserBook.findOne({ user: req.user._id, book: book._id });
-      applyStatus(entry, status, book);
+      applyStatus(entry, status, book, finish);
       await entry.save();
       created = false;
     } else throw err;
   }
 
-  await logActivity({ user: req.user._id, type: STATUS_ACTIVITY[status], book: book._id });
+  if (!isBackdated(entry)) await logActivity({ user: req.user._id, type: STATUS_ACTIVITY[status], book: book._id });
   await entry.populate('book', BOOK_CARD_FIELDS);
   res.status(created ? 201 : 200).json({ entry: serializeEntry(entry, await ratingsFor(req.user._id)), created });
 }
@@ -201,7 +213,7 @@ export async function addToShelf(req, res) {
 /** Updates status, progress and dates of a shelf entry. */
 export async function updateEntry(req, res) {
   const entry = await findOwnEntry(req);
-  const { status, currentPage, totalPages, startedAt, finishedAt, reread } = req.body || {};
+  const { status, currentPage, totalPages, startedAt, finishedAt, reread, readEarlier } = req.body || {};
   const prevStatus = entry.status;
   const prevPage = entry.currentPage;
 
@@ -215,7 +227,9 @@ export async function updateEntry(req, res) {
   }
   if (status !== undefined && status !== entry.status) {
     if (!SHELF_STATUSES.includes(status)) throw badRequest('Unknown shelf');
-    applyStatus(entry, status, entry.book);
+    // Moving to Read with no date at all (null) means it was read earlier.
+    const earlier = status === 'read' && (readEarlier === true || finishedAt === null);
+    applyStatus(entry, status, entry.book, { earlier, date: !earlier && finishedAt ? parseDate(finishedAt, 'finishedAt') : null });
   }
   if (currentPage !== undefined) {
     const n = Number(currentPage);
@@ -230,7 +244,6 @@ export async function updateEntry(req, res) {
   if (entry.startedAt && entry.finishedAt && entry.finishedAt < entry.startedAt) {
     throw badRequest('The finish date cannot be before the start date');
   }
-  if (entry.status === 'read' && !entry.finishedAt) entry.finishedAt = new Date();
   if (reread !== undefined) {
     if (typeof reread !== 'boolean') throw badRequest('Reread must be true or false');
     entry.reread = reread;
@@ -239,7 +252,7 @@ export async function updateEntry(req, res) {
   await entry.save();
 
   if (entry.status !== prevStatus) {
-    await logActivity({ user: req.user._id, type: STATUS_ACTIVITY[entry.status], book: entry.book._id });
+    if (!isBackdated(entry)) await logActivity({ user: req.user._id, type: STATUS_ACTIVITY[entry.status], book: entry.book._id });
   } else if (entry.status === 'reading' && entry.currentPage > prevPage) {
     const total = entry.totalPages || entry.book?.pageCount;
     await logActivity({
