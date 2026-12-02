@@ -40,17 +40,18 @@ function MonthlyChart({ months, year }) {
   useEffect(() => {
     const el = box.current;
     if (!el) return undefined;
-    const measure = () => setW(Math.max(280, Math.min(720, Math.round(el.clientWidth))));
+    const measure = () => setW(Math.max(280, Math.round(el.clientWidth))); // drawn 1:1, so lettering never gets stretched
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H = W < 480 ? 230 : 250; const L = W < 480 ? 32 : 40; const B = 30; const T = 14;
+  const H = W < 480 ? 230 : 250; const B = 30; const T = 14;
   const step = niceStep(Math.max(...months.map((m) => m[measure])));
   const top = step * 4;
+  const L = Math.max(30, number(top).length * 7 + 16); // room for the widest label, e.g. 20,000
   const slot = (W - L - 8) / 12;
-  const bar = Math.min(26, slot * 0.5);
+  const bar = Math.min(34, slot * 0.5);
   const compact = slot < 36;
   const y = (v) => T + (H - T - B) * (1 - v / top);
   const ticks = [0, 1, 2, 3, 4].map((i) => i * step);
