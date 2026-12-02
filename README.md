@@ -131,6 +131,10 @@ Add these to `backend/.env` (all three have free tiers; without `GEMINI_API_KEY`
 
 Optional tuning: `SPINE_DAILY_LIMIT` (books processed per day, default 80), `SERPAPI_RESERVE` (searches kept spare each month, default 10), `GEMINI_MODEL`.
 
+## Reading stats
+
+The **Reading stats** page (`/stats`) is worked out live from your shelf, so it is always up to date: books and pages for each month, top genres and authors, average book length and rating, your longest, shortest and best-loved reads, progress towards your yearly goal, and a **year in review** card you can save as a picture. A book counts towards the year you finished it; pick any year from the list at the top.
+
 ## Importing from Goodreads
 
 On Goodreads, open **My Books → Import and export → Export Library** and download the CSV. In Readscape, click **Import** on My Bookshelf (or on your Profile) and choose the file. Books are matched by ISBN, then by title and author; anything that can't be matched confidently is listed rather than guessed. Shelves, dates read, page counts, read count, ratings, reviews and your other shelves (as custom shelves) come across. Books already in your library aren't changed.

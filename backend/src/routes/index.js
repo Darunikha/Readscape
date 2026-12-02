@@ -11,6 +11,7 @@ import * as challenge from '../controllers/challengeController.js';
 import * as users from '../controllers/userController.js';
 import * as spines from '../controllers/spineController.js';
 import * as achievements from '../controllers/achievementController.js';
+import * as stats from '../controllers/statsController.js';
 import * as backup from '../controllers/backupController.js';
 import * as importer from '../controllers/importController.js';
 
@@ -84,6 +85,7 @@ router.post('/backup', requireAuth, backup.importLibrary);
 
 // Achievements
 router.get('/achievements', requireAuth, achievements.listAchievements);
+router.get('/stats', requireAuth, stats.readingStats);
 
 // Reading challenge
 router.get('/challenge', requireAuth, challenge.getChallenge);

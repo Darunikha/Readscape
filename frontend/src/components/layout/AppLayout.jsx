@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { Compass, House, Library, LogOut, Search, Trophy, UserRound, Users, ChevronDown, Settings } from 'lucide-react';
+import { ChartNoAxesColumn, Compass, House, Library, LogOut, Search, Trophy, UserRound, Users, ChevronDown, Settings } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar } from '../ui';
 import Popover, { MenuItem, MenuDivider } from '../ui/Popover';
@@ -13,6 +13,7 @@ export const NAV = [
   { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/community', label: 'Community', icon: Users },
   { to: '/achievements', label: 'Achievements', short: 'Awards', icon: Trophy },
+  { to: '/stats', label: 'Reading stats', short: 'Stats', icon: ChartNoAxesColumn },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 
