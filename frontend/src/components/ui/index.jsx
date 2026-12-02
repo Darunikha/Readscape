@@ -28,34 +28,61 @@ export function ProgressBar({ value = 0, className, tone = 'silver', size = 'md'
 }
 
 /** Star rating. Interactive when `onChange` is given. */
+/** How much of star n is filled for a rating: 0, half or whole. */
+const fillOf = (value, n) => (value >= n ? 1 : value >= n - 0.5 ? 0.5 : 0);
+
+function StarShape({ fill, px, empty = 'text-cocoa-200' }) {
+  return (
+    <span className="relative inline-flex">
+      <Star className={cn(px, 'fill-transparent', empty)} />
+      {fill > 0 && (
+        <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
+          <Star className={cn(px, 'max-w-none fill-cocoa text-cocoa')} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+const starsLabel = (v) => `${v} star${v === 1 ? '' : 's'}`;
+
+/**
+ * Shows a rating in half stars. With `onChange`, each star has a left half
+ * (half a star) and a right half (a whole star); choosing the same value again clears it.
+ */
 export function StarRating({ value = 0, onChange, size = 'md', className }) {
   const [hover, setHover] = useState(0);
-  const shown = hover || value;
   const px = size === 'lg' ? 'size-8' : size === 'sm' ? 'size-3.5' : 'size-5';
   if (!onChange) {
+    const shown = Math.round(value * 2) / 2;
     return (
-      <span className={cn('inline-flex items-center gap-0.5', className)} aria-label={`${value} out of 5 stars`}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Star key={n} className={cn(px, n <= Math.round(value) ? 'fill-cocoa text-cocoa' : 'fill-transparent text-cocoa-200')} />
-        ))}
+      <span className={cn('inline-flex items-center gap-0.5', className)} role="img" aria-label={`${value} out of 5 stars`}>
+        {[1, 2, 3, 4, 5].map((n) => <StarShape key={n} fill={fillOf(shown, n)} px={px} />)}
       </span>
     );
   }
+  const shown = hover || value;
   return (
     <span className={cn('inline-flex items-center gap-1', className)} role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(0)}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="radio"
-          aria-checked={value === n}
-          aria-label={`${n} star${n > 1 ? 's' : ''}`}
-          onMouseEnter={() => setHover(n)}
-          onClick={() => onChange(n === value ? 0 : n)}
-          className="rounded-md p-0.5 transition hover:scale-110"
-        >
-          <Star className={cn(px, 'transition-colors', n <= shown ? 'fill-cocoa text-cocoa' : 'fill-transparent text-cocoa-300')} />
-        </button>
+        <span key={n} className="relative inline-flex transition hover:scale-110">
+          <StarShape fill={fillOf(shown, n)} px={px} empty="text-cocoa-300" />
+          {[n - 0.5, n].map((v, half) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={value === v}
+              aria-label={starsLabel(v)}
+              title={starsLabel(v)}
+              onMouseEnter={() => setHover(v)}
+              onFocus={() => setHover(v)}
+              onBlur={() => setHover(0)}
+              onClick={() => onChange(v === value ? 0 : v)}
+              className={cn('absolute inset-y-0 w-1/2 rounded-sm focus-visible:outline-2 focus-visible:outline-silver-600', half === 0 ? 'left-0' : 'right-0')}
+            />
+          ))}
+        </span>
       ))}
     </span>
   );

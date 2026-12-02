@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Camera, Globe, Lock, Pencil, UserCheck, UserPlus } from 'lucide-react';
+import { QuoteText } from '../components/books/NotesAndQuotes';
 import { useAuth } from '../context/AuthContext';
 import { useShelf } from '../context/ShelfContext';
 import { useToast } from '../context/ToastContext';
@@ -195,6 +196,33 @@ function PublicShelf({ username, isMe, status, onStatus }) {
   );
 }
 
+/** Every quote you have saved, across all your books. Only ever shown to you. */
+function MyQuotes() {
+  const { data, error, reload } = useApi('/quotes');
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <Skeleton className="h-32 rounded-2xl" />;
+  if (!data.quotes.length) return <EmptyState title="No quotes saved yet" message="Open any book and add a favourite line under “My notes & quotes”." />;
+  return (
+    <div className="space-y-4">
+      <p className="inline-flex items-center gap-1.5 text-[13px] text-cocoa-400"><Lock className="size-3.5" /> Only you can see your quotes</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {data.quotes.map((q) => (
+          <article key={q._id} className="card flex flex-col gap-4 p-5">
+            <QuoteText quote={q} />
+            <Link to={`/book/${q.book.olId}#notes`} className="mt-auto flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-mist/40">
+              <BookCover book={q.book} size="S" className="w-9 shrink-0" />
+              <span className="min-w-0">
+                <span className="line-clamp-1 font-serif text-[16px] font-semibold">{q.book.title}</span>
+                <span className="block truncate text-[12.5px] text-cocoa-400">{authorLine(q.book.authors)}</span>
+              </span>
+            </Link>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ProfileReviews({ username }) {
   const { version } = useShelf();
   const { data, error, reload } = useApi(`/users/${username}/reviews`, [version]);
@@ -307,10 +335,11 @@ export default function Profile() {
           </div>
 
           <section ref={tabsRef} className="scroll-mt-24 space-y-5">
-            <Segmented value={tab} onChange={setTab} options={[{ value: 'shelf', label: 'Bookshelf' }, { value: 'reviews', label: 'Reviews' }, { value: 'activity', label: 'Activity' }]} />
+            <Segmented value={tab} onChange={setTab} options={[{ value: 'shelf', label: 'Bookshelf' }, { value: 'reviews', label: 'Reviews' }, { value: 'activity', label: 'Activity' }, ...(isMe ? [{ value: 'quotes', label: 'Quotes' }] : [])]} />
             {tab === 'shelf' && <PublicShelf username={username} isMe={isMe} status={shelfStatus} onStatus={setShelfStatus} />}
             {tab === 'reviews' && <ProfileReviews username={username} />}
             {tab === 'activity' && <ProfileActivity username={username} isMe={isMe} />}
+            {tab === 'quotes' && isMe && <MyQuotes />}
           </section>
         </>
       )}

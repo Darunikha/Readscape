@@ -7,6 +7,13 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 process.env.NODE_ENV = 'test';
 const { default: app } = await import('../src/app.js');
 
+// Tests never depend on the live book catalogues, which can be slow or down.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  if (['openlibrary.org', 'covers.openlibrary.org', 'www.googleapis.com'].includes(new URL(String(input)).hostname)) throw new TypeError('catalogue offline in tests');
+  return realFetch(input, init);
+};
+
 let mongo;
 const api = () => request(app);
 const BOOK = { olId: 'OL45804W', title: 'Fantastic Mr Fox', authors: ['Roald Dahl'], coverId: 6498519, pageCount: 96, genres: ['Fantasy'] };
@@ -22,6 +29,7 @@ before(async () => {
 });
 
 after(async () => {
+  globalThis.fetch = realFetch;
   await mongoose.disconnect();
   await mongo.stop();
 });

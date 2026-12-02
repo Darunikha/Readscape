@@ -14,6 +14,7 @@ import { useRemoveBook } from '../components/books/useRemoveBook';
 import ReviewForm from '../components/books/ReviewForm';
 import ReviewCard from '../components/books/ReviewCard';
 import SpinePanel from '../components/books/SpinePanel';
+import NotesAndQuotes from '../components/books/NotesAndQuotes';
 import { EmptyState, ErrorState, ProgressBar, Segmented, Skeleton, StarRating } from '../components/ui';
 import { Bow, Sprig } from '../components/decor/Decor';
 import { formatDate, pluralize } from '../lib/utils';
@@ -36,6 +37,7 @@ function RatingSummary({ stats, olRating }) {
             <span className="w-6 text-right text-cocoa-400">{stats.distribution[r]}</span>
           </div>
         ))}
+        <p className="pt-1 text-[12px] text-cocoa-400">Half stars are counted with the whole star above.</p>
       </div>
     </div>
   );
@@ -155,6 +157,8 @@ export default function BookDetail() {
           </div>
         </div>
       </section>
+
+      <NotesAndQuotes olId={book.olId} />
 
       <SpinePanel olId={book.olId} />
 

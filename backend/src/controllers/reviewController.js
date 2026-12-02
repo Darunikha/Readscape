@@ -42,7 +42,7 @@ export async function listForBook(req, res) {
 export async function upsertReview(req, res) {
   const { rating, body = '', spoiler = false } = req.body || {};
   const n = Number(rating);
-  if (!Number.isInteger(n) || n < 1 || n > 5) throw badRequest('Please choose a rating from 1 to 5 stars');
+  if (!Number.isInteger(n * 2) || n < 0.5 || n > 5) throw badRequest('Please choose a rating from half a star to 5 stars');
   const book = await getBookByOlId(req.params.olId);
 
   let review = await Review.findOne({ user: req.user._id, book: book._id });

@@ -7,9 +7,9 @@ const reviewSchema = new mongoose.Schema(
     rating: {
       type: Number,
       required: [true, 'Please choose a rating'],
-      min: [1, 'Rating must be between 1 and 5'],
-      max: [5, 'Rating must be between 1 and 5'],
-      validate: { validator: Number.isInteger, message: 'Rating must be a whole number' },
+      min: [0.5, 'Rating must be between half a star and 5 stars'],
+      max: [5, 'Rating must be between half a star and 5 stars'],
+      validate: { validator: (v) => Number.isInteger(v * 2), message: 'Ratings go up in half stars' },
     },
     body: { type: String, trim: true, maxlength: [5000, 'Reviews are limited to 5000 characters'], default: '' },
     spoiler: { type: Boolean, default: false },

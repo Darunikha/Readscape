@@ -134,7 +134,7 @@ export async function getBook(req, res) {
   ]);
   const distribution = await Review.aggregate([
     { $match: { book: book._id } },
-    { $group: { _id: '$rating', count: { $sum: 1 } } },
+    { $group: { _id: { $ceil: '$rating' }, count: { $sum: 1 } } }, // half stars count towards the star above
   ]);
   const readers = await UserBook.countDocuments({ book: book._id });
 

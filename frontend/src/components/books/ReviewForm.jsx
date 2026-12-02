@@ -34,7 +34,8 @@ export default function ReviewForm({ olId, initial, onSaved, onCancel, submitLab
     <form onSubmit={submit} className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <StarRating value={rating} onChange={(v) => { setRating(v); setError(''); }} size="lg" />
-        <span className="font-serif text-lg text-cocoa-500 italic">{RATING_WORDS[rating]}</span>
+        {rating > 0 && <span className="text-sm font-medium text-cocoa-600">{rating}</span>}
+        <span className="font-serif text-lg text-cocoa-500 italic">{RATING_WORDS[Math.ceil(rating)]}</span>
       </div>
       <textarea
         value={body}

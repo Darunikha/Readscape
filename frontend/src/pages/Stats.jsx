@@ -304,7 +304,7 @@ export default function Stats() {
             <div className="mt-3 grid gap-2 md:grid-cols-2">
               <BookSpot label="Longest read" book={data.longest} />
               <BookSpot label="Shortest read" book={data.shortest} />
-              {data.favourites.map((b, i) => <BookSpot key={b.olId} label={`${'★'.repeat(b.rating)} ${i === 0 ? 'Top rated' : 'Also loved'}`} book={b} />)}
+              {data.favourites.map((b, i) => <BookSpot key={b.olId} label={`${b.rating} ★ ${i === 0 ? 'Top rated' : 'Also loved'}`} book={b} />)}
             </div>
           </section>
 
