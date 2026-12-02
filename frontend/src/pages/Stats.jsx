@@ -7,6 +7,7 @@ import { useShelf } from '../context/ShelfContext';
 import { useToast } from '../context/ToastContext';
 import { authorLine, cn, pluralize } from '../lib/utils';
 import BookCover from '../components/books/BookCover';
+import { authorPath } from '../components/books/AuthorLinks';
 import { EmptyState, ErrorState, ProgressBar, Segmented, Skeleton } from '../components/ui';
 import { Bow, Sparkle, Sprig } from '../components/decor/Decor';
 
@@ -111,7 +112,7 @@ function MonthlyChart({ months, year }) {
   );
 }
 
-function RankedBars({ title, items, empty }) {
+function RankedBars({ title, items, empty, linkAuthors = false }) {
   const max = Math.max(1, ...items.map((i) => i.count));
   return (
     <section className="card p-5 sm:p-6">
@@ -121,7 +122,7 @@ function RankedBars({ title, items, empty }) {
           {items.map((item) => (
             <li key={item.name}>
               <div className="flex items-baseline justify-between gap-3 text-[14px]">
-                <span className="truncate font-medium text-cocoa-800">{item.name}</span>
+                {linkAuthors ? <Link to={authorPath(item.name)} className="truncate font-medium text-cocoa-800 hover:underline">{item.name}</Link> : <span className="truncate font-medium text-cocoa-800">{item.name}</span>}
                 <span className="shrink-0 text-cocoa-500">{pluralize(item.count, 'book')}</span>
               </div>
               <div className="mt-1.5 h-2 rounded-full bg-cocoa-50">
@@ -296,7 +297,7 @@ export default function Stats() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <RankedBars title="Top genres" items={data.topGenres} empty="Genres appear once your books have them." />
-            <RankedBars title="Top authors" items={data.topAuthors} empty="No authors yet." />
+            <RankedBars title="Top authors" items={data.topAuthors} empty="No authors yet." linkAuthors />
           </div>
 
           <section className="card p-5 sm:p-6">

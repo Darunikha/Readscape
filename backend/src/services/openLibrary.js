@@ -149,7 +149,7 @@ export async function booksBySubject(slug, { limit = 18, offset = 0 } = {}) {
   return { total: data.work_count || 0, books: (data.works || []).map(fromSubjectWork).filter(isWork) };
 }
 
-function cleanDescription(desc) {
+export function cleanDescription(desc) {
   const text = typeof desc === 'string' ? desc : desc?.value || '';
   return text
     .replace(/\r\n/g, '\n')
@@ -195,5 +195,49 @@ export async function getWorkDetails(olId) {
     olRating: ratings?.summary?.average
       ? { average: Math.round(ratings.summary.average * 100) / 100, count: ratings.summary.count || 0 }
       : { average: null, count: 0 },
+  };
+}
+
+// ── Authors ──────────────────────────────────────────────────────────────────
+const plain = (v) => String(v || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Finds the author a name belongs to. Exact name matches win; the most prolific one is taken. */
+export async function findAuthor(name) {
+  const params = new URLSearchParams({ q: name, limit: '10' });
+  const data = await olFetch(`/search/authors.json?${params}`, 24 * 60 * 60 * 1000);
+  const wanted = plain(name);
+  const docs = (data.docs || []).filter((d) => /^OL\d+A$/.test(d.key || ''));
+  const named = (d) => [d.name, ...(d.alternate_names || [])].some((n) => plain(n) === wanted);
+  const matches = docs.filter(named).sort((a, b) => (b.work_count || 0) - (a.work_count || 0));
+  return matches[0] || null;
+}
+
+const dateText = (v) => (typeof v === 'string' ? v.trim() : '');
+const httpsLink = (url) => (/^https?:\/\/\S+$/i.test(url || '') ? url : '');
+
+/** Profile details for an author found with `findAuthor`. */
+export async function getAuthorDetails(key, found = {}) {
+  const [details, works] = await Promise.all([
+    olFetch(`/authors/${key}.json`, 7 * 24 * 60 * 60 * 1000).catch(() => ({})),
+    olFetch(`/search.json?${new URLSearchParams({ q: `author_key:${key}`, sort: 'readinglog', limit: '30', fields: SEARCH_FIELDS })}`, 60 * 60 * 1000),
+  ]);
+  const photo = (details.photos || []).find((id) => id > 0);
+  const bio = cleanDescription(details.bio);
+  return {
+    author: {
+      name: details.name || found.name,
+      key,
+      photo: photo ? `https://covers.openlibrary.org/a/id/${photo}-L.jpg` : null,
+      bio,
+      birthDate: dateText(details.birth_date || found.birth_date),
+      deathDate: dateText(details.death_date || found.death_date),
+      topWork: found.top_work || '',
+      workCount: found.work_count || works.numFound || 0,
+      topSubjects: (found.top_subjects || []).slice(0, 8),
+      wikipedia: httpsLink(details.wikipedia),
+      links: (details.links || []).map((l) => ({ title: String(l.title || '').slice(0, 60), url: httpsLink(l.url) })).filter((l) => l.title && l.url).slice(0, 6),
+    },
+    books: (works.docs || []).map(fromSearchDoc).filter(isWork),
+    totalWorks: works.numFound || 0,
   };
 }

@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { BookOpen, ExternalLink, Search, Trash2 } from 'lucide-react';
 import ShelfButton from './ShelfButton';
 import RereadCheckbox from './RereadCheckbox';
+import AuthorLinks from './AuthorLinks';
 import { useShelf } from '../../context/ShelfContext';
 import { useRemoveBook } from './useRemoveBook';
 import BookCover, { fallbackColor } from './BookCover';
@@ -159,7 +160,7 @@ export function BookOnShelf({ entry, children, onProgress, className }) {
             <Link to={`/book/${book.olId}`} className="shrink-0" tabIndex={-1}><BookCover book={book} size="S" className="w-12" rounded="rounded-sm" /></Link>
             <div className="min-w-0">
               <Link to={`/book/${book.olId}`} className="line-clamp-2 font-serif text-[16px] leading-snug font-semibold hover:underline">{book.title}</Link>
-              <p className="mt-0.5 truncate text-[12.5px] text-cocoa-500">{authorLine(book.authors)}</p>
+              <p className="mt-0.5 truncate text-[12.5px] text-cocoa-500"><AuthorLinks authors={book.authors.slice(0, 2)} /></p>
               {entry.status === 'reading' && (
                 <div className="mt-1.5 flex items-center gap-2"><ProgressBar value={entry.progress} size="sm" /><span className="text-[11px] text-cocoa-500">{entry.progress}%</span></div>
               )}

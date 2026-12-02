@@ -13,6 +13,7 @@ import * as spines from '../controllers/spineController.js';
 import * as achievements from '../controllers/achievementController.js';
 import * as stats from '../controllers/statsController.js';
 import * as notes from '../controllers/notesController.js';
+import * as authors from '../controllers/authorController.js';
 import * as backup from '../controllers/backupController.js';
 import * as importer from '../controllers/importController.js';
 
@@ -93,6 +94,9 @@ router.get('/books/:olId/notes', requireAuth, notes.getForBook);
 router.put('/books/:olId/notes', requireAuth, notes.saveNote);
 router.post('/books/:olId/quotes', requireAuth, notes.addQuote);
 router.get('/quotes', requireAuth, notes.listQuotes);
+
+// Authors
+router.get('/authors/:name', requireAuth, authors.authorProfile);
 router.patch('/quotes/:id', requireAuth, notes.updateQuote);
 router.delete('/quotes/:id', requireAuth, notes.deleteQuote);
 

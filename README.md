@@ -139,6 +139,10 @@ The **Reading stats** page (`/stats`) is worked out live from your shelf, so it 
 
 Ratings go up in **half stars** (click the left half of a star for half, the right half for a whole one). On every book page, **My notes & quotes** holds a private note and any number of favourite quotes with an optional page number; all your quotes are collected under **Profile → Quotes**. Notes and quotes are private: every request is limited to the signed-in reader, and they never appear on a public profile or in the activity feed. They are included in the library backup. Readers' half-star ratings are counted with the whole star above in the rating summary.
 
+## Author pages
+
+Click an author's name — on a book page, in the list view, in the hover card on your shelf, or in your top authors — to open their page: portrait, biography, birth and death dates, best-known work, main subjects and links (from Open Library), their most popular books, and the books of theirs on your own shelves. If Open Library is slow or down, their books still appear from Google Books.
+
 ## Importing from Goodreads
 
 On Goodreads, open **My Books → Import and export → Export Library** and download the CSV. In Readscape, click **Import** on My Bookshelf (or on your Profile) and choose the file. Books are matched by ISBN, then by title and author; anything that can't be matched confidently is listed rather than guessed. Shelves, dates read, page counts, read count, ratings, reviews and your other shelves (as custom shelves) come across. Books already in your library aren't changed.

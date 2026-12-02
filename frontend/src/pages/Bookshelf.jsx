@@ -11,6 +11,7 @@ import BookCover from '../components/books/BookCover';
 import ShelfButton from '../components/books/ShelfButton';
 import AddBooksModal from '../components/books/AddBooksModal';
 import RereadCheckbox from '../components/books/RereadCheckbox';
+import AuthorLinks from '../components/books/AuthorLinks';
 import GoodreadsImport from '../components/books/GoodreadsImport';
 import { useRemoveBook } from '../components/books/useRemoveBook';
 import { useSpineLookups } from '../components/books/SpineBooks';
@@ -104,7 +105,7 @@ function ShelfRow({ entry, onProgress }) {
       <Link to={`/book/${book.olId}`}><BookCover book={book} size="S" className="w-12 sm:w-14" /></Link>
       <div className="min-w-0 flex-1">
         <Link to={`/book/${book.olId}`} className="font-serif text-lg leading-tight font-semibold hover:underline">{book.title}</Link>
-        <p className="truncate text-[13px] text-cocoa-500">{authorLine(book.authors)}</p>
+        <p className="truncate text-[13px] text-cocoa-500"><AuthorLinks authors={book.authors.slice(0, 2)} /></p>
         {entry.status === 'reading' && (
           <button type="button" onClick={() => onProgress(entry)} className="mt-2 flex w-full max-w-xs items-center gap-2" aria-label="Update progress">
             <ProgressBar value={entry.progress} size="sm" /><span className="text-[12px] text-cocoa-500">{entry.progress}%</span>

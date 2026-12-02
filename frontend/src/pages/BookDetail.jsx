@@ -15,6 +15,7 @@ import ReviewForm from '../components/books/ReviewForm';
 import ReviewCard from '../components/books/ReviewCard';
 import SpinePanel from '../components/books/SpinePanel';
 import NotesAndQuotes from '../components/books/NotesAndQuotes';
+import AuthorLinks from '../components/books/AuthorLinks';
 import { EmptyState, ErrorState, ProgressBar, Segmented, Skeleton, StarRating } from '../components/ui';
 import { Bow, Sprig } from '../components/decor/Decor';
 import { formatDate, pluralize } from '../lib/utils';
@@ -125,7 +126,7 @@ export default function BookDetail() {
             </div>
           )}
           <h1 className="text-[40px] leading-[1.05] sm:text-[52px]">{book.title}</h1>
-          <p className="mt-2 font-serif text-xl text-cocoa-500">by {book.authors?.length ? book.authors.join(', ') : 'Unknown author'}</p>
+          <p className="mt-2 font-serif text-xl text-cocoa-500">by <AuthorLinks authors={book.authors} max={5} empty="Unknown author" /></p>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-cocoa-500">
             <span className="flex items-center gap-2"><StarRating value={stats.average || 0} size="sm" />{stats.average ? stats.average.toFixed(1) : 'No ratings yet'} · {pluralize(stats.count, 'review')}</span>
