@@ -55,7 +55,7 @@ function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="pointer-events-none relative mt-auto h-60">
+      <div className="pointer-events-none relative mt-auto h-60 shrink-0">
         <Sprig className="absolute bottom-24 left-4 h-36 w-28" />
         <Sparkle className="absolute top-6 right-16 size-3" />
         <BookStack className="absolute -bottom-1 left-6 w-44" tones={['silver', 'mist', 'silver']} ribbon />
