@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CalendarDays, History, Sparkles } from 'lucide-react';
 import Modal from '../ui/Modal';
 import BookCover from './BookCover';
+import DateSelect from '../ui/DateSelect';
 import { cn, todayInput } from '../../lib/utils';
 
 const CHOICES = [
@@ -58,15 +59,10 @@ export default function ReadWhenModal({ request, onAnswer }) {
                 <span className="flex items-center gap-2 font-medium text-cocoa"><Icon className="size-4 text-cocoa-400" />{title}</span>
                 <span className="mt-0.5 block text-[13px] text-cocoa-500">{note}</span>
                 {value === 'date' && choice === 'date' && (
-                  <input
-                    type="date"
-                    value={date}
-                    max={todayInput()}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="input mt-2.5 w-full"
-                    aria-label="Date finished"
-                    autoFocus
-                  />
+                  <div className="mt-2.5">
+                    <DateSelect value={date} onChange={setDate} monthOptional label="Date finished" />
+                    <p className="mt-1.5 text-[12px] text-cocoa-400">Only sure of the year? Set the month to “Not sure”.</p>
+                  </div>
                 )}
               </span>
             </label>

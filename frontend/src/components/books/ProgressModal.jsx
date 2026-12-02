@@ -5,6 +5,7 @@ import Modal from '../ui/Modal';
 import BookCover from './BookCover';
 import ReviewForm from './ReviewForm';
 import { Field, ProgressBar, Segmented, Spinner } from '../ui';
+import DateSelect from '../ui/DateSelect';
 import { Bow, Sparkle } from '../decor/Decor';
 import { api } from '../../lib/api';
 import { useToast } from '../../context/ToastContext';
@@ -159,12 +160,14 @@ export default function ProgressModal({ entry, onClose, onChanged }) {
               <Field label="Total pages" className={form.status === 'read' ? 'col-span-2' : ''}>
                 <input type="number" min={1} value={form.totalPages} onChange={set('totalPages')} className="input" inputMode="numeric" placeholder="e.g. 320" />
               </Field>
-              <Field label="Started">
-                <input type="date" value={form.startedAt} max={todayInput()} onChange={set('startedAt')} className="input" />
+              <Field label="Started" className="col-span-2">
+                <DateSelect value={form.startedAt} onChange={set('startedAt')} allowEmpty label="Date started" />
               </Field>
               {form.status !== 'dnf' && (
-                <Field label="Finished">
-                  <input type="date" value={form.earlier ? '' : form.finishedAt} max={todayInput()} min={form.startedAt || undefined} onChange={(e) => { set('finishedAt')(e); setForm((f) => ({ ...f, earlier: false })); }} className="input" disabled={form.status === 'read' && form.earlier} />
+                <Field label="Finished" className="col-span-2">
+                  <div className={form.status === 'read' && form.earlier ? 'pointer-events-none opacity-50' : ''}>
+                    <DateSelect value={form.earlier ? '' : form.finishedAt} onChange={(v) => { set('finishedAt')(v); setForm((f) => ({ ...f, earlier: false })); }} allowEmpty label="Date finished" />
+                  </div>
                 </Field>
               )}
             </div>
