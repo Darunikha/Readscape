@@ -98,6 +98,7 @@ export function SpinePhoto({ spine, width, height, className, onFail }) {
   const scale = Math.max(fw / g.bw, fh / g.bh);
   const imgW = g.W * scale;
   const imgH = g.H * scale;
+  const tilt = Number(spine.rotate) || 0; // leaning photos are straightened around the middle of the spine
   const left = -((g.x1 / 1000) * g.W * scale) + (fw - g.bw * scale) / 2;
   const top = -((g.y1 / 1000) * g.H * scale) + (fh - g.bh * scale) / 2;
   // Vertical photo → lying: rotate -90° so the spine text reads left-to-right.
@@ -125,7 +126,13 @@ export function SpinePhoto({ spine, width, height, className, onFail }) {
           onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
           onError={onError}
           className={cn('absolute max-w-none transition-opacity duration-500', natural ? 'opacity-100' : 'opacity-0')}
-          style={{ width: imgW, height: imgH, left, top }}
+          style={{
+            width: imgW,
+            height: imgH,
+            left,
+            top,
+            ...(tilt ? { transform: `rotate(${tilt}deg)`, transformOrigin: `${(g.x1 / 1000) * g.W * scale + (g.bw * scale) / 2}px ${(g.y1 / 1000) * g.H * scale + (g.bh * scale) / 2}px` } : {}),
+          }}
           draggable={false}
         />
       </span>

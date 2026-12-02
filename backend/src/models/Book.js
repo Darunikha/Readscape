@@ -58,6 +58,7 @@ const bookSchema = new mongoose.Schema(
       height: { type: Number, default: null },
       box: { type: [Number], default: undefined }, // [ymin, xmin, ymax, xmax] in 0–1000
       view: { type: String, default: '' }, // 'spine' | 'angled'
+      rotate: { type: Number, default: 0, min: -20, max: 20 }, // degrees to turn a leaning photo upright (clockwise is positive)
       confidence: { type: Number, default: null },
       verifiedBy: { type: String, default: '' }, // 'gemini' | 'user'
       checkedAt: { type: Date, default: null },
