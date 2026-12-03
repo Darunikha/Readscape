@@ -66,7 +66,7 @@ export default function BackupCard() {
       const { restored } = await api.post('/backup', data);
       await refreshIndex();
       bump();
-      toast.success(`Restored ${pluralize(restored.shelf, 'book')}, ${pluralize(restored.reviews, 'review')} and ${pluralize(restored.customShelves, 'custom shelf', 'custom shelves')}${restored.notes || restored.quotes ? `, ${pluralize(restored.notes, 'note')} and ${pluralize(restored.quotes, 'quote')}` : ''}${restored.skipped ? ` (${restored.skipped} skipped)` : ''}`);
+      toast.success(`Restored ${pluralize(restored.shelf, 'book')}, ${pluralize(restored.reviews, 'review')} and ${pluralize(restored.customShelves, 'custom shelf', 'custom shelves')}${restored.journal || restored.quotes ? `, ${pluralize(restored.journal, 'journal entry', 'journal entries')} and ${pluralize(restored.quotes, 'quote')}` : ''}${restored.skipped ? ` (${restored.skipped} skipped)` : ''}`);
     } catch (err) {
       toast.error(err.message);
     } finally {

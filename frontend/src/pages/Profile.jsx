@@ -201,7 +201,7 @@ function MyQuotes() {
   const { data, error, reload } = useApi('/quotes');
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <Skeleton className="h-32 rounded-2xl" />;
-  if (!data.quotes.length) return <EmptyState title="No quotes saved yet" message="Open any book and add a favourite line under “My notes & quotes”." />;
+  if (!data.quotes.length) return <EmptyState title="No quotes saved yet" message="Open any book and add a favourite line under “My journal & quotes”." />;
   return (
     <div className="space-y-4">
       <p className="inline-flex items-center gap-1.5 text-[13px] text-cocoa-400"><Lock className="size-3.5" /> Only you can see your quotes</p>

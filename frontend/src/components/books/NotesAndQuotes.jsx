@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Check, Lock, NotebookPen, Pencil, Quote as QuoteIcon, Trash2, X } from 'lucide-react';
+import { Lock, NotebookPen, Pencil, Quote as QuoteIcon, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useApi } from '../../lib/useApi';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -8,8 +8,9 @@ import { useToast } from '../../context/ToastContext';
 import { cn } from '../../lib/utils';
 import { ErrorState, Skeleton, Spinner } from '../ui';
 
-const NOTE_MAX = 10000;
-const QUOTE_MAX = 1500;
+const SHOWN_AT_FIRST = 4;
+const preview = (text) => `“${text.slice(0, 120)}${text.length > 120 ? '…' : ''}”`;
+const entryDate = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 /** The text of one saved quote, as a pull-quote with its page. */
 export function QuoteText({ quote, className }) {
@@ -21,19 +22,20 @@ export function QuoteText({ quote, className }) {
   );
 }
 
-function QuoteForm({ initial, onSave, onCancel, submitLabel }) {
-  const [text, setText] = useState(initial?.text || '');
+/** Writing box with an optional page number, used for journal entries and quotes alike. */
+function WritingForm({ initial, initialText = '', onSave, onCancel, submitLabel, label, placeholder, emptyError, maxLength, rows, textClass }) {
+  const [text, setText] = useState(initialText);
   const [page, setPage] = useState(initial?.page ? String(initial.page) : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!text.trim()) { setError('Write the quote first'); return; }
+    if (!text.trim()) { setError(emptyError); return; }
     setBusy(true);
     setError('');
     try {
-      await onSave({ text: text.trim(), page: page ? Number(page) : null });
+      await onSave(text.trim(), page ? Number(page) : null);
       if (!initial) { setText(''); setPage(''); }
     } catch (err) {
       setError(err.message);
@@ -47,11 +49,11 @@ function QuoteForm({ initial, onSave, onCancel, submitLabel }) {
       <textarea
         value={text}
         onChange={(e) => { setText(e.target.value); setError(''); }}
-        rows={initial ? 4 : 3}
-        maxLength={QUOTE_MAX}
-        placeholder="A line you want to keep…"
-        aria-label="Quote"
-        className="input resize-y font-serif text-[17px] leading-snug italic"
+        rows={rows}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        aria-label={label}
+        className={cn('input resize-y', textClass)}
       />
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -59,7 +61,7 @@ function QuoteForm({ initial, onSave, onCancel, submitLabel }) {
           onChange={(e) => setPage(e.target.value.replace(/\D/g, '').slice(0, 5))}
           inputMode="numeric"
           placeholder="Page (optional)"
-          aria-label="Page number"
+          aria-label={`${label} page number`}
           className="input w-36 py-2 text-sm"
         />
         <span className="ml-auto flex gap-2">
@@ -72,94 +74,102 @@ function QuoteForm({ initial, onSave, onCancel, submitLabel }) {
   );
 }
 
-function QuoteItem({ quote, onChange, onDelete }) {
+const JOURNAL_FIELD = { label: 'Journal entry', placeholder: 'How are you feeling about it right now?', emptyError: 'Write something first', maxLength: 10000, textClass: 'leading-relaxed' };
+const QUOTE_FIELD = { label: 'Quote', placeholder: 'A line you want to keep…', emptyError: 'Write the quote first', maxLength: 1500, textClass: 'font-serif text-[17px] leading-snug italic' };
+
+function ItemActions({ what, onEdit, onDelete }) {
+  return (
+    <span className="flex shrink-0 gap-0.5 opacity-60 transition group-focus-within:opacity-100 group-hover:opacity-100">
+      <button type="button" className="icon-btn size-8" onClick={onEdit} aria-label={`Edit ${what}`} title="Edit"><Pencil className="size-3.5" /></button>
+      <button type="button" className="icon-btn size-8" onClick={onDelete} aria-label={`Delete ${what}`} title="Delete"><Trash2 className="size-3.5" /></button>
+    </span>
+  );
+}
+
+/** One saved item that can be edited in place. */
+function Editable({ item, text, field, what, rows, onChange, onDelete, children }) {
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
       <li className="rounded-xl bg-oat-100/70 p-3">
-        <QuoteForm
-          initial={quote}
+        <WritingForm
+          {...field}
+          initial={item}
+          initialText={text}
+          rows={rows}
           submitLabel="Save"
           onCancel={() => setEditing(false)}
-          onSave={async (values) => { await onChange(quote, values); setEditing(false); }}
+          onSave={async (value, page) => { await onChange(item, value, page); setEditing(false); }}
         />
       </li>
     );
   }
   return (
     <li className="group flex items-start gap-2 rounded-xl px-1 py-1.5">
-      <QuoteText quote={quote} className="min-w-0 flex-1" />
-      <span className="flex shrink-0 gap-0.5 opacity-60 transition group-focus-within:opacity-100 group-hover:opacity-100">
-        <button type="button" className="icon-btn size-8" onClick={() => setEditing(true)} aria-label="Edit quote" title="Edit"><Pencil className="size-3.5" /></button>
-        <button type="button" className="icon-btn size-8" onClick={() => onDelete(quote)} aria-label="Delete quote" title="Delete"><Trash2 className="size-3.5" /></button>
-      </span>
+      {children}
+      <ItemActions what={what} onEdit={() => setEditing(true)} onDelete={() => onDelete(item)} />
     </li>
   );
 }
 
-/** Private notes and favourite quotes for one book. Only the signed-in reader can see them. */
+/** A private, dated journal and favourite quotes for one book. Only the signed-in reader can see them. */
 export default function NotesAndQuotes({ olId }) {
   const toast = useToast();
   const confirm = useConfirm();
   const { data, error, reload, setData } = useApi(`/books/${olId}/notes`, [olId]);
+  const [showAll, setShowAll] = useState(false);
   const { hash } = useLocation();
   const top = useRef(null);
   // Arriving from the Quotes tab (…#notes) scrolls here once the section has loaded.
   useEffect(() => {
     if (hash === '#notes' && data) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [hash, Boolean(data)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [draft, setDraft] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
-  const saved = data?.note?.body || '';
+  useEffect(() => { setShowAll(false); }, [olId]);
 
-  useEffect(() => { if (data) setDraft(data.note?.body || ''); }, [data?.note?.body, olId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setJustSaved(false); }, [draft]);
-
-  const dirty = draft.trim() !== saved;
-
-  const saveNote = async () => {
-    setSaving(true);
-    try {
-      const { note } = await api.put(`/books/${olId}/notes`, { body: draft });
-      setData((d) => ({ ...d, note }));
-      setDraft(note?.body || '');
-      setJustSaved(true);
-      toast.success(note ? 'Note saved' : 'Note removed');
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setSaving(false);
-    }
+  const addEntry = async (body, page) => {
+    const { entry } = await api.post(`/books/${olId}/journal`, { body, page });
+    setData((d) => ({ ...d, entries: [entry, ...d.entries] }));
+    toast.success('Added to your journal');
   };
 
-  const addQuote = async (values) => {
-    const { quote } = await api.post(`/books/${olId}/quotes`, values);
+  const changeEntry = async (item, body, page) => {
+    const { entry } = await api.patch(`/journal/${item._id}`, { body, page });
+    setData((d) => ({ ...d, entries: d.entries.map((e) => (e._id === item._id ? entry : e)) }));
+  };
+
+  const addQuote = async (text, page) => {
+    const { quote } = await api.post(`/books/${olId}/quotes`, { text, page });
     setData((d) => ({ ...d, quotes: [...d.quotes, quote] }));
     toast.success('Quote saved');
   };
 
-  const changeQuote = async (quote, values) => {
-    const res = await api.patch(`/quotes/${quote._id}`, values);
-    setData((d) => ({ ...d, quotes: d.quotes.map((q) => (q._id === quote._id ? res.quote : q)) }));
+  const changeQuote = async (item, text, page) => {
+    const { quote } = await api.patch(`/quotes/${item._id}`, { text, page });
+    setData((d) => ({ ...d, quotes: d.quotes.map((q) => (q._id === item._id ? quote : q)) }));
   };
 
-  const deleteQuote = async (quote) => {
-    const ok = await confirm({ title: 'Delete this quote?', message: `“${quote.text.slice(0, 120)}${quote.text.length > 120 ? '…' : ''}”`, confirmLabel: 'Delete', danger: true });
+  /** Asks first, then removes the item from the server and the list. */
+  const remover = (kind, list, path, textOf) => async (item) => {
+    const ok = await confirm({ title: `Delete this ${kind}?`, message: preview(textOf(item)), confirmLabel: 'Delete', danger: true });
     if (!ok) return;
     try {
-      await api.del(`/quotes/${quote._id}`);
-      setData((d) => ({ ...d, quotes: d.quotes.filter((q) => q._id !== quote._id) }));
-      toast.info('Quote deleted');
+      await api.del(`${path}/${item._id}`);
+      setData((d) => ({ ...d, [list]: d[list].filter((x) => x._id !== item._id) }));
+      toast.info(`${kind[0].toUpperCase()}${kind.slice(1)} deleted`);
     } catch (err) {
       toast.error(err.message);
     }
   };
+  const deleteEntry = remover('entry', 'entries', '/journal', (e) => e.body);
+  const deleteQuote = remover('quote', 'quotes', '/quotes', (q) => q.text);
+
+  const entries = data?.entries || [];
+  const visible = showAll ? entries : entries.slice(0, SHOWN_AT_FIRST);
 
   return (
     <section id="notes" ref={top} className="scroll-mt-24 space-y-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 className="section-title">My notes & quotes</h2>
+        <h2 className="section-title">My journal & quotes</h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-mist/70 px-3 py-1 text-[12px] font-medium text-cocoa-600"><Lock className="size-3" /> Only you can see these</span>
       </div>
 
@@ -168,38 +178,45 @@ export default function NotesAndQuotes({ olId }) {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <div className="card p-5 sm:p-6">
-            <h3 className="flex items-center gap-2 font-serif text-[22px] font-semibold"><NotebookPen className="size-5 text-cocoa-400" /> Notes</h3>
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={7}
-              maxLength={NOTE_MAX}
-              placeholder="Thoughts, theories, things to remember — just for you."
-              aria-label="Private notes"
-              className="input mt-3 resize-y leading-relaxed"
-            />
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-[12.5px] text-cocoa-400">
-                {justSaved ? <span className="inline-flex items-center gap-1 text-silver-700"><Check className="size-3.5" /> Saved</span>
-                  : saved && data.note?.updatedAt ? `Last saved ${new Date(data.note.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
-              </span>
-              <span className="flex gap-2">
-                {dirty && <button type="button" className="btn-ghost btn-sm" onClick={() => setDraft(saved)}><X className="size-3.5" /> Undo</button>}
-                <button type="button" className="btn-primary btn-sm" onClick={saveNote} disabled={!dirty || saving}>{saving && <Spinner />}Save note</button>
-              </span>
-            </div>
+            <h3 className="flex items-center gap-2 font-serif text-[22px] font-semibold"><NotebookPen className="size-5 text-cocoa-400" /> Journal <span className="font-sans text-sm font-normal text-cocoa-400">{entries.length || ''}</span></h3>
+            <p className="mt-1 mb-3 text-[13.5px] text-cocoa-400">Each entry is dated, so you can look back at how you felt along the way.</p>
+            <WritingForm {...JOURNAL_FIELD} rows={4} submitLabel="Add entry" onSave={addEntry} />
+
+            {entries.length > 0 && (
+              <ol className="mt-5 space-y-3 border-t border-cocoa/10 pt-4">
+                {visible.map((e) => (
+                  <Editable key={e._id} item={e} text={e.body} field={JOURNAL_FIELD} what="entry" rows={5} onChange={changeEntry} onDelete={deleteEntry}>
+                    <article className="min-w-0 flex-1 border-l-2 border-cocoa-200 pl-4">
+                      <p className="text-[12px] font-semibold tracking-wide text-silver-700 uppercase">
+                        <time dateTime={e.createdAt}>{entryDate(e.createdAt)}</time>{e.page ? ` · page ${e.page}` : ''}
+                      </p>
+                      <p className="mt-1 leading-relaxed break-words whitespace-pre-line text-cocoa-800">{e.body}</p>
+                    </article>
+                  </Editable>
+                ))}
+              </ol>
+            )}
+            {entries.length > SHOWN_AT_FIRST && (
+              <button type="button" className="mt-3 text-sm font-medium text-silver-700 hover:underline" onClick={() => setShowAll(!showAll)}>
+                {showAll ? 'Show fewer' : `Show all ${entries.length} entries`}
+              </button>
+            )}
           </div>
 
           <div className="card p-5 sm:p-6">
             <h3 className="flex items-center gap-2 font-serif text-[22px] font-semibold"><QuoteIcon className="size-5 text-cocoa-400" /> Favourite quotes <span className="font-sans text-sm font-normal text-cocoa-400">{data.quotes.length || ''}</span></h3>
             {data.quotes.length > 0 && (
               <ul className="mt-3 space-y-2">
-                {data.quotes.map((q) => <QuoteItem key={q._id} quote={q} onChange={changeQuote} onDelete={deleteQuote} />)}
+                {data.quotes.map((q) => (
+                  <Editable key={q._id} item={q} text={q.text} field={QUOTE_FIELD} what="quote" rows={4} onChange={changeQuote} onDelete={deleteQuote}>
+                    <QuoteText quote={q} className="min-w-0 flex-1" />
+                  </Editable>
+                ))}
               </ul>
             )}
             <div className={cn(data.quotes.length ? 'mt-4 border-t border-cocoa/10 pt-4' : 'mt-3')}>
               {!data.quotes.length && <p className="mb-3 text-[14px] text-cocoa-400">Save the lines you never want to forget.</p>}
-              <QuoteForm submitLabel="Add quote" onSave={addQuote} />
+              <WritingForm {...QUOTE_FIELD} rows={3} submitLabel="Add quote" onSave={addQuote} />
             </div>
           </div>
         </div>

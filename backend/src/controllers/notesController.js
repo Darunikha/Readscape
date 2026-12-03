@@ -1,14 +1,15 @@
 import Quote, { MAX_QUOTES_PER_BOOK } from '../models/Quote.js';
-import BookNote from '../models/BookNote.js';
+import JournalEntry, { MAX_ENTRIES_PER_BOOK } from '../models/JournalEntry.js';
+import { moveOldNotes } from '../services/journalService.js';
 import { getBookByOlId } from '../services/bookService.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 
 /*
- * Private notes and favourite quotes. Every query is scoped to the signed-in
+ * Private journal entries and favourite quotes. Every query is scoped to the signed-in
  * reader, so nobody else can read, change or even detect them.
  */
 const quoteJson = (q) => ({ _id: q._id, text: q.text, page: q.page ?? null, createdAt: q.createdAt, updatedAt: q.updatedAt });
-const noteJson = (n) => (n ? { body: n.body, updatedAt: n.updatedAt } : null);
+const entryJson = (e) => ({ _id: e._id, body: e.body, page: e.page ?? null, createdAt: e.createdAt, updatedAt: e.updatedAt });
 
 function cleanPage(value) {
   if (value === undefined || value === null || value === '') return null;
@@ -24,30 +25,53 @@ function cleanText(value) {
   return text;
 }
 
-export async function getForBook(req, res) {
-  const book = await getBookByOlId(req.params.olId);
-  const [note, quotes] = await Promise.all([
-    BookNote.findOne({ user: req.user._id, book: book._id }),
-    Quote.find({ user: req.user._id, book: book._id }).sort({ createdAt: 1 }),
-  ]);
-  res.json({ note: noteJson(note), quotes: quotes.map(quoteJson) });
+function cleanBody(value) {
+  const body = String(value ?? '').trim();
+  if (!body) throw badRequest('Write something first');
+  if (body.length > 10000) throw badRequest('Entries are limited to 10,000 characters');
+  return body;
 }
 
-/** Saves the note; an empty note removes it. */
-export async function saveNote(req, res) {
+export async function getForBook(req, res) {
   const book = await getBookByOlId(req.params.olId);
-  const body = String(req.body?.body ?? '').trim();
-  if (body.length > 10000) throw badRequest('Notes are limited to 10,000 characters');
-  if (!body) {
-    await BookNote.deleteOne({ user: req.user._id, book: book._id });
-    return res.json({ note: null });
+  await moveOldNotes(req.user._id, book._id);
+  const [entries, quotes] = await Promise.all([
+    JournalEntry.find({ user: req.user._id, book: book._id }).sort({ createdAt: -1 }),
+    Quote.find({ user: req.user._id, book: book._id }).sort({ createdAt: 1 }),
+  ]);
+  res.json({ entries: entries.map(entryJson), quotes: quotes.map(quoteJson) });
+}
+
+export async function addEntry(req, res) {
+  const book = await getBookByOlId(req.params.olId);
+  const body = cleanBody(req.body?.body);
+  const page = cleanPage(req.body?.page);
+  if ((await JournalEntry.countDocuments({ user: req.user._id, book: book._id })) >= MAX_ENTRIES_PER_BOOK) {
+    throw badRequest(`You can write up to ${MAX_ENTRIES_PER_BOOK} entries per book`);
   }
-  const note = await BookNote.findOneAndUpdate(
-    { user: req.user._id, book: book._id },
-    { $set: { body } },
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
-  );
-  res.json({ note: noteJson(note) });
+  const entry = await JournalEntry.create({ user: req.user._id, book: book._id, body, page });
+  res.status(201).json({ entry: entryJson(entry) });
+}
+
+async function ownEntry(req) {
+  const entry = await JournalEntry.findOne({ _id: req.params.id, user: req.user._id }).catch(() => null);
+  if (!entry) throw notFound('Entry not found');
+  return entry;
+}
+
+/** Edits the words or page; the entry keeps the date it was first written. */
+export async function updateEntry(req, res) {
+  const entry = await ownEntry(req);
+  if (req.body?.body !== undefined) entry.body = cleanBody(req.body.body);
+  if (req.body?.page !== undefined) entry.page = cleanPage(req.body.page);
+  await entry.save();
+  res.json({ entry: entryJson(entry) });
+}
+
+export async function deleteEntry(req, res) {
+  const entry = await ownEntry(req);
+  await entry.deleteOne();
+  res.json({ ok: true });
 }
 
 export async function addQuote(req, res) {

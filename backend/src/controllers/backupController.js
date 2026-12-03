@@ -9,7 +9,8 @@ import { isBookId, validCover } from '../utils/bookIds.js';
 import UserBook, { SHELF_STATUSES } from '../models/UserBook.js';
 import Review from '../models/Review.js';
 import Quote from '../models/Quote.js';
-import BookNote from '../models/BookNote.js';
+import JournalEntry from '../models/JournalEntry.js';
+import { moveOldNotes } from '../services/journalService.js';
 import CustomShelf from '../models/CustomShelf.js';
 import ReadingChallenge from '../models/ReadingChallenge.js';
 import Follow from '../models/Follow.js';
@@ -23,16 +24,17 @@ const BOOK_FIELDS = ['olId', 'title', 'authors', 'coverId', 'description', 'subj
 
 export async function exportLibrary(req, res) {
   const userId = req.user._id;
-  const [entries, reviews, shelves, challenges, follows, notes, quotes] = await Promise.all([
+  await moveOldNotes(userId);
+  const [entries, reviews, shelves, challenges, follows, journal, quotes] = await Promise.all([
     UserBook.find({ user: userId }).lean(),
     Review.find({ user: userId }).lean(),
     CustomShelf.find({ user: userId }).lean(),
     ReadingChallenge.find({ user: userId }).lean(),
     Follow.find({ follower: userId }).populate('following', 'username').lean(),
-    BookNote.find({ user: userId }).lean(),
+    JournalEntry.find({ user: userId }).sort({ createdAt: 1 }).lean(),
     Quote.find({ user: userId }).sort({ createdAt: 1 }).lean(),
   ]);
-  const bookIds = [...entries.map((e) => e.book), ...reviews.map((r) => r.book), ...shelves.flatMap((s) => s.books.map((b) => b.book)), ...notes.map((n) => n.book), ...quotes.map((q) => q.book)];
+  const bookIds = [...entries.map((e) => e.book), ...reviews.map((r) => r.book), ...shelves.flatMap((s) => s.books.map((b) => b.book)), ...journal.map((j) => j.book), ...quotes.map((q) => q.book)];
   const books = await Book.find({ _id: { $in: bookIds } }).lean();
   const olIdOf = new Map(books.map((b) => [String(b._id), b.olId]));
   const ref = (id) => olIdOf.get(String(id));
@@ -51,7 +53,7 @@ export async function exportLibrary(req, res) {
     reviews: reviews.filter((r) => ref(r.book)).map((r) => ({ olId: ref(r.book), rating: r.rating, body: r.body, spoiler: r.spoiler, createdAt: r.createdAt, updatedAt: r.updatedAt })),
     customShelves: shelves.map((s) => ({ name: s.name, books: s.books.filter((b) => ref(b.book)).map((b) => ({ olId: ref(b.book), addedAt: b.addedAt })) })),
     challenges: challenges.map((c) => ({ year: c.year, target: c.target })),
-    notes: notes.filter((n) => ref(n.book)).map((n) => ({ olId: ref(n.book), body: n.body, updatedAt: n.updatedAt })),
+    journal: journal.filter((j) => ref(j.book)).map((j) => ({ olId: ref(j.book), body: j.body, page: j.page ?? null, createdAt: j.createdAt, updatedAt: j.updatedAt })),
     quotes: quotes.filter((q) => ref(q.book)).map((q) => ({ olId: ref(q.book), text: q.text, page: q.page ?? null, createdAt: q.createdAt })),
     following: follows.map((f) => f.following?.username).filter(Boolean),
   });
@@ -84,7 +86,7 @@ export async function importLibrary(req, res) {
     throw badRequest('That file isn’t a Readscape backup');
   }
   const userId = req.user._id;
-  const done = { shelf: 0, reviews: 0, customShelves: 0, challenges: 0, following: 0, notes: 0, quotes: 0, skipped: 0 };
+  const done = { shelf: 0, reviews: 0, customShelves: 0, challenges: 0, following: 0, journal: 0, quotes: 0, skipped: 0 };
   /** One bad item shouldn't stop the rest of the library from being restored. */
   const attempt = async (key, fn) => { try { if (await fn()) done[key] += 1; else done.skipped += 1; } catch { done.skipped += 1; } };
 
@@ -145,12 +147,16 @@ export async function importLibrary(req, res) {
     });
   }
 
-  for (const item of list(file.notes)) {
-    await attempt('notes', async () => {
+  // `notes` is how older backups stored the single note per book.
+  for (const item of [...list(file.journal), ...list(file.notes)]) {
+    await attempt('journal', async () => {
       const book = books.get(item.olId);
       const body = String(item.body || '').trim().slice(0, 10000);
       if (!book || !body) return false;
-      await BookNote.findOneAndUpdate({ user: userId, book: book._id }, { $set: { body } }, { upsert: true });
+      if (await JournalEntry.exists({ user: userId, book: book._id, body })) return false; // restoring twice never duplicates
+      const page = Number.isInteger(item.page) && item.page >= 1 && item.page <= 20000 ? item.page : null;
+      const when = date(item.createdAt) || date(item.updatedAt) || new Date();
+      await new JournalEntry({ user: userId, book: book._id, body, page, createdAt: when, updatedAt: date(item.updatedAt) || when }).save({ timestamps: false });
       return true;
     });
   }

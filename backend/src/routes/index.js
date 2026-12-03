@@ -89,9 +89,11 @@ router.post('/backup', requireAuth, backup.importLibrary);
 router.get('/achievements', requireAuth, achievements.listAchievements);
 router.get('/stats', requireAuth, stats.readingStats);
 
-// Private notes and favourite quotes
+// Private journal and favourite quotes
 router.get('/books/:olId/notes', requireAuth, notes.getForBook);
-router.put('/books/:olId/notes', requireAuth, notes.saveNote);
+router.post('/books/:olId/journal', requireAuth, notes.addEntry);
+router.patch('/journal/:id', requireAuth, notes.updateEntry);
+router.delete('/journal/:id', requireAuth, notes.deleteEntry);
 router.post('/books/:olId/quotes', requireAuth, notes.addQuote);
 router.get('/quotes', requireAuth, notes.listQuotes);
 

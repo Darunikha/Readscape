@@ -46,19 +46,41 @@ test('half stars are counted in the rating summary, rounded up to the star above
   assert.equal(body.stats.average, 4.75);
 });
 
-test('private notes are saved, replaced and removed by emptying them', async () => {
+test('journal entries are dated, kept newest first, and can be edited or deleted', async () => {
+  const url = `/api/books/${BOOK.olId}/journal`;
+  const all = async () => (await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(ann))).body.entries;
+  assert.equal((await api().get(`/api/books/${BOOK.olId}/notes`)).status, 401);
+  assert.deepEqual(await all(), []);
+  assert.equal((await api().post(url).set(auth(ann)).send({ body: '   ' })).status, 400);
+  assert.equal((await api().post(url).set(auth(ann)).send({ body: 'x'.repeat(10001) })).status, 400);
+  assert.equal((await api().post(url).set(auth(ann)).send({ body: 'hm', page: 0 })).status, 400);
+
+  const first = (await api().post(url).set(auth(ann)).send({ body: '  Slow start.  ', page: 20 })).body.entry;
+  assert.equal(first.body, 'Slow start.');
+  assert.equal(first.page, 20);
+  assert.ok(first.createdAt);
+  const second = (await api().post(url).set(auth(ann)).send({ body: 'Now I cannot stop.' })).body.entry;
+  assert.deepEqual((await all()).map((e) => e.body), ['Now I cannot stop.', 'Slow start.']);
+
+  const edited = (await api().patch(`/api/journal/${first._id}`).set(auth(ann)).send({ body: 'Slow start, but charming.' })).body.entry;
+  assert.equal(edited.createdAt, first.createdAt, 'editing keeps the original date');
+  assert.equal(edited.page, 20);
+  assert.equal((await api().delete(`/api/journal/${second._id}`).set(auth(ann))).status, 200);
+  assert.equal((await all()).length, 1);
+});
+
+test('a note written before the journal existed becomes its first entry, exactly once', async () => {
+  const user = await mongoose.model('User').findOne({ username: 'ann' });
+  const book = await mongoose.model('Book').findOne({ olId: BOOK.olId });
+  await mongoose.connection.db.collection('booknotes').insertOne({ user: user._id, book: book._id, body: 'My old note', createdAt: new Date('2026-01-05'), updatedAt: new Date('2026-02-06') });
   const url = `/api/books/${BOOK.olId}/notes`;
-  assert.equal((await api().get(url)).status, 401);
-  assert.equal((await api().get(url).set(auth(ann))).body.note, null);
-
-  const saved = await api().put(url).set(auth(ann)).send({ body: '  The fox is the hero.  ' });
-  assert.equal(saved.body.note.body, 'The fox is the hero.');
-  await api().put(url).set(auth(ann)).send({ body: 'Re-read in autumn.' });
-  assert.equal((await api().get(url).set(auth(ann))).body.note.body, 'Re-read in autumn.');
-
-  assert.equal((await api().put(url).set(auth(ann)).send({ body: 'x'.repeat(10001) })).status, 400);
-  await api().put(url).set(auth(ann)).send({ body: '   ' });
-  assert.equal((await api().get(url).set(auth(ann))).body.note, null);
+  await Promise.all([api().get(url).set(auth(ann)), api().get(url).set(auth(ann))]);
+  const entries = (await api().get(url).set(auth(ann))).body.entries;
+  const old = entries.filter((e) => e.body === 'My old note');
+  assert.equal(old.length, 1);
+  assert.equal(old[0].createdAt.slice(0, 10), '2026-02-06');
+  assert.equal(await mongoose.connection.db.collection('booknotes').countDocuments(), 0);
+  await api().delete(`/api/journal/${old[0]._id}`).set(auth(ann));
 });
 
 test('quotes can be added, edited and deleted, and checked for sense', async () => {
@@ -86,12 +108,15 @@ test('quotes can be added, edited and deleted, and checked for sense', async () 
 });
 
 test('notes and quotes are private to their owner', async () => {
-  await api().put(`/api/books/${BOOK.olId}/notes`).set(auth(ann)).send({ body: 'For my eyes only.' });
+  const secret = (await api().post(`/api/books/${BOOK.olId}/journal`).set(auth(ann)).send({ body: 'For my eyes only.' })).body.entry;
+  for (const old of (await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(ann))).body.entries) if (old._id !== secret._id) await api().delete(`/api/journal/${old._id}`).set(auth(ann));
   const mine = await api().get('/api/quotes').set(auth(ann));
   const quoteId = mine.body.quotes[0]._id;
 
   const theirs = await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(ben));
-  assert.equal(theirs.body.note, null);
+  assert.deepEqual(theirs.body.entries, []);
+  assert.equal((await api().patch(`/api/journal/${secret._id}`).set(auth(ben)).send({ body: 'hacked' })).status, 404);
+  assert.equal((await api().delete(`/api/journal/${secret._id}`).set(auth(ben))).status, 404);
   assert.deepEqual(theirs.body.quotes, []);
   assert.equal((await api().get('/api/quotes').set(auth(ben))).body.total, 0);
   assert.equal((await api().patch(`/api/quotes/${quoteId}`).set(auth(ben)).send({ text: 'hacked' })).status, 404);
@@ -103,19 +128,24 @@ test('notes and quotes are private to their owner', async () => {
   assert.equal(JSON.stringify(profile.body).includes('For my eyes only'), false);
 });
 
-test('a backup carries notes, quotes and half stars, and restoring twice adds no duplicates', async () => {
+test('a backup carries the journal, quotes and half stars, and restoring twice adds no duplicates', async () => {
   const backup = (await api().get('/api/backup').set(auth(ann))).body;
-  assert.equal(backup.notes.length, 1);
+  assert.equal(backup.journal.length, 1);
   assert.equal(backup.quotes.length, 1);
   assert.equal(backup.reviews[0].rating, 5);
 
   const carl = (await api().post('/api/auth/register').send({ username: 'carl', email: 'carl@example.com', password: 'password123' })).body.token;
   const first = await api().post('/api/backup').set(auth(carl)).send(backup);
-  assert.equal(first.body.restored.notes, 1);
+  assert.equal(first.body.restored.journal, 1);
   assert.equal(first.body.restored.quotes, 1);
   await api().post('/api/backup').set(auth(carl)).send(backup);
   assert.equal((await api().get('/api/quotes').set(auth(carl))).body.total, 1);
-  assert.equal((await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(carl))).body.note.body, 'For my eyes only.');
+  const restored = (await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(carl))).body.entries;
+  assert.deepEqual(restored.map((e) => e.body), ['For my eyes only.']);
+
+  // a backup made before the journal existed still restores its note
+  await api().post('/api/backup').set(auth(carl)).send({ ...backup, journal: undefined, notes: [{ olId: BOOK.olId, body: 'From an old backup' }] });
+  assert.equal((await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(carl))).body.entries.length, 2);
 
   const half = structuredClone(backup);
   half.reviews[0].rating = 3.5;
