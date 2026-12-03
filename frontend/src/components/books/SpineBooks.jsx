@@ -38,9 +38,17 @@ function photoGeom(spine, natural) {
   const W = natural?.w || sp.width || 1000;
   const H = natural?.h || sp.height || 1000;
   const [y1, x1, y2, x2] = sp.box?.length === 4 ? sp.box : [0, 0, 1000, 1000];
-  const bw = Math.max(1, ((x2 - x1) / 1000) * W);
-  const bh = Math.max(1, ((y2 - y1) / 1000) * H);
-  return { W, H, x1, y1, bw, bh, vertical: bh >= bw, ratio: Math.max(bw, bh) / Math.min(bw, bh) };
+  let bw = Math.max(1, ((x2 - x1) / 1000) * W);
+  let bh = Math.max(1, ((y2 - y1) / 1000) * H);
+  // A slanted spine is measured along its own edges, not the upright box around it.
+  const quad = sp.corners?.length === 8 ? [0, 2, 4, 6].map((i) => [(sp.corners[i] / 1000) * W, (sp.corners[i + 1] / 1000) * H]) : null;
+  if (quad) {
+    const [tl, tr, br, bl] = quad;
+    const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    bw = Math.max(1, (length(tl, tr) + length(bl, br)) / 2);
+    bh = Math.max(1, (length(tl, bl) + length(tr, br)) / 2);
+  }
+  return { W, H, x1, y1, bw, bh, quad, vertical: bh >= bw, ratio: Math.max(bw, bh) / Math.min(bw, bh) };
 }
 
 /** True when the spine in the photo runs sideways, i.e. the book was photographed lying flat. */
@@ -64,6 +72,31 @@ export const plainColor = (book) => book.coverColor?.hex || fallbackColor(book.t
 export const lyingLength = (book) => 132 + (hash(book.olId) % 6) * 7; // 132–167px
 export const lyingThickness = (book) => Math.round(clamp(lyingLength(book) / photoGeom(book.spine).ratio, 16, 40));
 export const stackWidth = (entries) => Math.max(...entries.map((e) => lyingLength(e.book))) + 12;
+
+/**
+ * CSS transform that pulls a four-cornered area of a picture into a w×h rectangle,
+ * which straightens a spine that was photographed leaning or in perspective.
+ */
+function flatten(quad, w, h) {
+  const target = [[0, 0], [w, 0], [w, h], [0, h]];
+  // eight equations for the eight unknowns of the perspective transform
+  const m = quad.flatMap(([x, y], i) => {
+    const [u, v] = target[i];
+    return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]];
+  });
+  for (let col = 0; col < 8; col += 1) {
+    let pivot = col;
+    for (let r = col + 1; r < 8; r += 1) if (Math.abs(m[r][col]) > Math.abs(m[pivot][col])) pivot = r;
+    [m[col], m[pivot]] = [m[pivot], m[col]];
+    for (let r = 0; r < 8; r += 1) {
+      if (r === col) continue;
+      const f = m[r][col] / m[col][col];
+      for (let c = col; c < 9; c += 1) m[r][c] -= f * m[col][c];
+    }
+  }
+  const [a, b, c, d, e, f, g, i] = m.map((row, n) => row[8] / row[n]);
+  return `matrix3d(${a},${d},0,${g},${b},${e},0,${i},0,0,1,0,${c},${f},0,1)`;
+}
 
 /**
  * Shows the spine region of a real photo in a width×height box.
@@ -98,7 +131,6 @@ export function SpinePhoto({ spine, width, height, className, onFail }) {
   const scale = Math.max(fw / g.bw, fh / g.bh);
   const imgW = g.W * scale;
   const imgH = g.H * scale;
-  const tilt = Number(spine.rotate) || 0; // leaning photos are straightened around the middle of the spine
   const left = -((g.x1 / 1000) * g.W * scale) + (fw - g.bw * scale) / 2;
   const top = -((g.y1 / 1000) * g.H * scale) + (fh - g.bh * scale) / 2;
   // Vertical photo → lying: rotate -90° so the spine text reads left-to-right.
@@ -126,13 +158,9 @@ export function SpinePhoto({ spine, width, height, className, onFail }) {
           onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
           onError={onError}
           className={cn('absolute max-w-none transition-opacity duration-500', natural ? 'opacity-100' : 'opacity-0')}
-          style={{
-            width: imgW,
-            height: imgH,
-            left,
-            top,
-            ...(tilt ? { transform: `rotate(${tilt}deg)`, transformOrigin: `${(g.x1 / 1000) * g.W * scale + (g.bw * scale) / 2}px ${(g.y1 / 1000) * g.H * scale + (g.bh * scale) / 2}px` } : {}),
-          }}
+          style={g.quad
+            ? { width: g.W, height: g.H, left: 0, top: 0, transformOrigin: '0 0', transform: flatten(g.quad, fw, fh) }
+            : { width: imgW, height: imgH, left, top }}
           draggable={false}
         />
       </span>
