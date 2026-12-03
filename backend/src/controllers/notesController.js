@@ -47,6 +47,13 @@ export async function getForBook(req, res) {
   res.json({ entries: entries.map(entryJson), quotes: quotes.map(quoteJson) });
 }
 
+/** Every entry the reader has written, newest first, with its book. */
+export async function listEntries(req, res) {
+  await moveOldNotes(req.user._id);
+  const entries = await JournalEntry.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(2000).populate('book', 'olId title authors coverId');
+  res.json({ entries: entries.filter((e) => e.book).map((e) => ({ ...entryJson(e), book: e.book })) });
+}
+
 export async function addEntry(req, res) {
   const book = await bookFor(req.params.olId);
   const moods = cleanMoods(req.body?.moods);

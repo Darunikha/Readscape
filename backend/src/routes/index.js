@@ -92,6 +92,7 @@ router.get('/stats', requireAuth, stats.readingStats);
 // Private journal and favourite quotes
 router.get('/books/:olId/notes', requireAuth, notes.getForBook);
 router.post('/books/:olId/journal', requireAuth, notes.addEntry);
+router.get('/journal', requireAuth, notes.listEntries);
 router.patch('/journal/:id', requireAuth, notes.updateEntry);
 router.delete('/journal/:id', requireAuth, notes.deleteEntry);
 router.post('/books/:olId/quotes', requireAuth, notes.addQuote);

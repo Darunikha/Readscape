@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Lock, NotebookPen, Pencil, Quote as QuoteIcon, Trash2 } from 'lucide-react';
 import MoodPicker, { MoodTags } from './MoodPicker';
 import { api } from '../../lib/api';
@@ -182,7 +182,7 @@ export default function NotesAndQuotes({ olId }) {
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <div className="card p-5 sm:p-6">
             <h3 className="flex items-center gap-2 font-serif text-[22px] font-semibold"><NotebookPen className="size-5 text-cocoa-400" /> Journal <span className="font-sans text-sm font-normal text-cocoa-400">{entries.length || ''}</span></h3>
-            <p className="mt-1 mb-3 text-[13.5px] text-cocoa-400">Each entry is dated, so you can look back at how you felt along the way.</p>
+            <p className="mt-1 mb-3 text-[13.5px] text-cocoa-400">Each entry is dated, so you can look back at how you felt along the way. <Link to="/journal" className="font-medium text-silver-700 hover:underline">See your whole journal</Link></p>
             <WritingForm {...JOURNAL_FIELD} rows={4} submitLabel="Add entry" onSave={addEntry} />
 
             {entries.length > 0 && (

@@ -95,6 +95,19 @@ test('entries can carry mood tags, with or without words', async () => {
   for (const e of (await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(ann))).body.entries) await api().delete(`/api/journal/${e._id}`).set(auth(ann));
 });
 
+test('the journal page collects every entry across books, only for its writer', async () => {
+  assert.equal((await api().get('/api/journal')).status, 401);
+  const other = { olId: 'OL27448W', title: 'The Lord of the Rings', authors: ['J.R.R. Tolkien'] };
+  await api().post('/api/shelf').set(auth(ann)).send({ book: other, status: 'reading' });
+  await api().post(`/api/books/${BOOK.olId}/journal`).set(auth(ann)).send({ body: 'first, on the fox' });
+  await api().post(`/api/books/${other.olId}/journal`).set(auth(ann)).send({ body: 'second, on the ring', moods: ['Cosy'] });
+  const all = (await api().get('/api/journal').set(auth(ann))).body.entries;
+  assert.deepEqual(all.map((e) => [e.book.title, e.body]), [[other.title, 'second, on the ring'], [BOOK.title, 'first, on the fox']]);
+  assert.deepEqual(all[0].moods, ['Cosy']);
+  assert.deepEqual((await api().get('/api/journal').set(auth(ben))).body.entries, []);
+  for (const e of all) await api().delete(`/api/journal/${e._id}`).set(auth(ann));
+});
+
 test('a note written before the journal existed becomes its first entry, exactly once', async () => {
   const user = await mongoose.model('User').findOne({ username: 'ann' });
   const book = await mongoose.model('Book').findOne({ olId: BOOK.olId });

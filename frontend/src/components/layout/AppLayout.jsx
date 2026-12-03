@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { ChartNoAxesColumn, Compass, House, Library, LogOut, Search, Trophy, UserRound, Users, ChevronDown, Settings } from 'lucide-react';
+import { ChartNoAxesColumn, NotebookPen, Compass, House, Library, LogOut, Search, Trophy, UserRound, Users, ChevronDown, Settings } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar } from '../ui';
 import Popover, { MenuItem, MenuDivider } from '../ui/Popover';
@@ -14,6 +14,8 @@ export const NAV = [
   { to: '/community', label: 'Community', icon: Users },
   { to: '/achievements', label: 'Achievements', short: 'Awards', icon: Trophy },
   { to: '/stats', label: 'Reading stats', short: 'Stats', icon: ChartNoAxesColumn },
+  // not in the phone bar (no room there); phones reach it from the picture menu at the top
+  { to: '/journal', label: 'My journal', icon: NotebookPen, noPhoneBar: true },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 
@@ -29,7 +31,7 @@ export function Logo({ compact = false }) {
 
 function Sidebar() {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-hidden border-r border-cocoa/10 bg-oat-150/70 lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 no-scrollbar hidden w-64 flex-col overflow-x-hidden overflow-y-auto border-r border-cocoa/10 bg-oat-150/70 lg:flex">
       <div className="relative px-6 pt-9 pb-8 text-center">
         <Sparkle className="absolute top-12 left-6 size-3" />
         <Logo />
@@ -42,7 +44,7 @@ function Sidebar() {
             to={to}
             end={end}
             className={({ isActive }) => cn(
-              'flex items-center gap-3.5 rounded-full px-5 py-3 text-[15px] transition',
+              'flex items-center gap-3.5 rounded-full px-5 py-2.5 text-[15px] transition',
               isActive ? 'bg-cocoa-100 font-medium text-cocoa shadow-[inset_0_0_0_1px_rgb(104_79_72/0.08)]' : 'text-cocoa-500 hover:bg-cocoa-50 hover:text-cocoa',
             )}
           >
@@ -55,10 +57,10 @@ function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="pointer-events-none relative mt-auto h-60 shrink-0">
+      <div className="pointer-events-none relative mt-auto h-60 shrink-0 [@media(max-height:820px)]:hidden">
         <Sprig className="absolute bottom-24 left-4 h-36 w-28" />
         <Sparkle className="absolute top-6 right-16 size-3" />
-        <BookStack className="absolute -bottom-1 left-6 w-44" tones={['silver', 'mist', 'silver']} ribbon />
+        <BookStack className="absolute bottom-0 left-6 w-44" tones={['silver', 'mist', 'silver']} ribbon />
       </div>
     </aside>
   );
@@ -68,7 +70,7 @@ function MobileNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-cocoa/10 bg-oat-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
       <div className="mx-auto flex max-w-lg justify-around px-2">
-        {NAV.map(({ to, label, short, icon: Icon, end }) => (
+        {NAV.filter((item) => !item.noPhoneBar).map(({ to, label, short, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -137,6 +139,7 @@ function Topbar() {
               </div>
               <MenuDivider />
               <MenuItem icon={UserRound} onClick={() => { close(); navigate('/profile'); }}>Your profile</MenuItem>
+              <MenuItem icon={NotebookPen} onClick={() => { close(); navigate('/journal'); }}>My journal</MenuItem>
               <MenuItem icon={Settings} onClick={() => { close(); navigate('/profile?edit=1'); }}>Edit profile</MenuItem>
               <MenuDivider />
               <MenuItem icon={LogOut} onClick={() => { close(); logout(); navigate('/login'); }}>Log out</MenuItem>

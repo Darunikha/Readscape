@@ -16,6 +16,7 @@ const BookDetail = lazy(() => import('./pages/BookDetail'));
 const Community = lazy(() => import('./pages/Community'));
 const Achievements = lazy(() => import('./pages/Achievements'));
 const Stats = lazy(() => import('./pages/Stats'));
+const Journal = lazy(() => import('./pages/Journal'));
 const Author = lazy(() => import('./pages/Author'));
 const Profile = lazy(() => import('./pages/Profile'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -61,6 +62,7 @@ export default function App() {
                     <Route path="community" element={<Community />} />
                     <Route path="achievements" element={<Achievements />} />
                     <Route path="stats" element={<Stats />} />
+                    <Route path="journal" element={<Journal />} />
                     <Route path="author/:name" element={<Author />} />
                     <Route path="profile" element={<Profile />} />
                     <Route path="u/:username" element={<Profile />} />

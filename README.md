@@ -147,6 +147,8 @@ Click an author's name — on a book page, in the list view, in the hover card o
 
 Choosing **Read** for a book asks when you finished it: just now, on a certain day, or "a while ago". A book read long ago keeps its own date, or no date at all, so it doesn't count as read today: it stays out of this year's goal, the reading stats for the year and the recent-activity feed, but it still appears on your Read shelf and in your all-time totals. You can change this later with **Edit reading dates** on the book's page.
 
+**My journal** (in the sidebar, or the picture menu on phones) collects every entry across all your books, grouped by month, with search and filters by mood and book.
+
 ## Importing from Goodreads
 
 On Goodreads, open **My Books → Import and export → Export Library** and download the CSV. In Readscape, click **Import** on My Bookshelf (or on your Profile) and choose the file. Books are matched by ISBN, then by title and author; anything that can't be matched confidently is listed rather than guessed. Shelves, dates read, page counts, read count, ratings, reviews and your other shelves (as custom shelves) come across. Books already in your library aren't changed.
