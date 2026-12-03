@@ -4,7 +4,7 @@
  * glass, Silver Veil sage foliage and Cocoa Rose line work.
  */
 import { cn } from '../../lib/utils';
-import { Bow, Sprig } from './Decor';
+import { Bow } from './Decor';
 
 const INK = '#684F48';
 const LEAF = '#93A8AD';
@@ -163,19 +163,53 @@ export function DaisyVase({ className }) {
   );
 }
 
-/** A small framed botanical print on a stand. */
-export function FramedPrint({ className }) {
+/** A little twin-bell alarm clock: there is always time for one more chapter. */
+export function AlarmClock({ className }) {
   return (
-    <div className={cn('relative origin-bottom -rotate-[3deg]', className)} aria-hidden>
-      <div
-        className="rounded-[3px] p-[7px] shadow-[4px_6px_10px_-3px_rgb(40_26_18/0.45)]"
-        style={{ background: 'linear-gradient(135deg, #e9c89a, #c79b66 45%, #e3bd8c 70%, #b98a5c)' }}
-      >
-        <div className="flex h-[118px] w-[92px] items-center justify-center bg-oat-50 p-2.5 shadow-[inset_0_0_0_1px_rgb(104_79_72/0.18)]">
-          <Sprig className="h-full w-full" />
-        </div>
-      </div>
-    </div>
+    <svg viewBox="0 0 100 118" className={cn('block h-[116px] w-[98px]', className)} aria-hidden>
+      <ellipse cx="50" cy="114" rx="36" ry="3" fill={INK} opacity=".16" />
+      {/* feet */}
+      <path d="M26 98l-8 15M74 98l8 15" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      {/* bells, hammer and handle */}
+      <path d="M35 24c4-12 26-12 30 0" fill="none" stroke={INK} strokeWidth="2.2" />
+      <path d="M50 16v13" stroke={INK} strokeWidth="2" />
+      <circle cx="50" cy="15" r="3.2" fill="#F0D7AB" stroke={INK} strokeWidth="1" />
+      <path d="M12 40c-2-14 12-24 24-19z" fill="#93A8AD" stroke={INK} strokeWidth="1.1" strokeLinejoin="round" />
+      <path d="M88 40c2-14-12-24-24-19z" fill="#93A8AD" stroke={INK} strokeWidth="1.1" strokeLinejoin="round" />
+      {/* case and face */}
+      <circle cx="50" cy="66" r="39" fill="#D6E9ED" stroke={INK} strokeWidth="1.4" />
+      <circle cx="50" cy="66" r="31" fill={PAPER} stroke={INK} strokeWidth="1" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path key={i} d="M50 39v4" stroke={INK} strokeWidth={i % 3 ? 0.8 : 1.8} transform={`rotate(${i * 30} 50 66)`} />
+      ))}
+      <path d="M50 66L37 57M50 66l17-15" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="50" cy="66" r="2.6" fill={INK} />
+      <path d="M22 54c3-9 10-16 19-18" stroke={PAPER} strokeWidth="3" strokeLinecap="round" fill="none" opacity=".9" />
+    </svg>
+  );
+}
+
+/** A round teapot with a bow, beside its cup. */
+export function TeaSet({ className }) {
+  return (
+    <svg viewBox="0 0 140 100" className={cn('block h-[100px] w-[140px]', className)} aria-hidden>
+      <ellipse cx="52" cy="96" rx="40" ry="3" fill={INK} opacity=".16" />
+      <ellipse cx="117" cy="96" rx="21" ry="2.6" fill={INK} opacity=".14" />
+      {/* spout and handle */}
+      <path d="M24 66C10 62 12 46 3 40l8-5c8 6 11 18 20 21z" fill={CERAMIC} stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M78 50c17-8 24 4 17 15-4 7-11 11-19 11" fill="none" stroke={INK} strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M78 50c17-8 24 4 17 15-4 7-11 11-19 11" fill="none" stroke={CERAMIC} strokeWidth="2.4" strokeLinecap="round" />
+      {/* body, lid, knob */}
+      <path d="M22 62c0-17 13-28 31-28s31 11 31 28c0 20-12 32-31 32S22 82 22 62z" fill={CERAMIC} stroke={INK} strokeWidth="1.3" />
+      <path d="M33 36c4-9 36-9 40 0z" fill={CERAMIC_SHADE} stroke={INK} strokeWidth="1.1" />
+      <circle cx="53" cy="24" r="4.6" fill="#93A8AD" stroke={INK} strokeWidth="1.1" />
+      <path d="M30 58c1-9 7-15 14-17" stroke={PAPER} strokeWidth="3.4" strokeLinecap="round" fill="none" />
+      <g transform="translate(37 52) scale(.5)"><Bow fill="#D6E9ED" /></g>
+      {/* cup and steam */}
+      <path d="M102 72h30c0 14-5 23-15 23s-15-9-15-23z" fill="#D6E9ED" stroke={INK} strokeWidth="1.2" />
+      <path d="M131 76c8-1 9 10-2 11" fill="none" stroke={INK} strokeWidth="1.2" />
+      <path d="M112 66c-4-5 4-8 0-14M122 66c-4-5 4-8 0-14" fill="none" stroke={PAPER} strokeWidth="2" strokeLinecap="round" />
+    </svg>
   );
 }
 

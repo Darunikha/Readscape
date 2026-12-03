@@ -16,7 +16,7 @@ import GoodreadsImport from '../components/books/GoodreadsImport';
 import { useRemoveBook } from '../components/books/useRemoveBook';
 import { useSpineLookups } from '../components/books/SpineBooks';
 import { Bookcase, Compartment } from '../components/books/Bookcase';
-import { CandleJar, CatOnBooks, DaisyVase, FramedPrint, Globe, JarBouquet, LyingBooks, TrailingPlant, UprightSpines } from '../components/decor/ShelfDecor';
+import { AlarmClock, CandleJar, CatOnBooks, DaisyVase, Globe, JarBouquet, LyingBooks, TeaSet, TrailingPlant, UprightSpines } from '../components/decor/ShelfDecor';
 import Modal from '../components/ui/Modal';
 import Popover, { MenuItem } from '../components/ui/Popover';
 import { ErrorState, Field, ProgressBar, Segmented, Spinner, StarRating } from '../components/ui';
@@ -35,7 +35,7 @@ const SECTIONS = [
     key: 'want',
     title: 'Want to Read',
     empty: 'Save the stories you’re dreaming of reading next.',
-    left: <><FramedPrint /><CandleJar className="ml-2" /></>,
+    left: <><AlarmClock /><CandleJar className="ml-2" /></>,
     right: <><LyingBooks width={110} /><TrailingPlant trail={150} side="right" className="-ml-3" /></>,
   },
   {
@@ -50,7 +50,7 @@ const SECTIONS = [
     title: 'DNF',
     empty: 'Books you set aside rest here — no guilt, no pressure.',
     left: <><LyingBooks count={2} width={118} /><CandleJar className="ml-3" /></>,
-    right: <><FramedPrint /><UprightSpines size={0.74} flip className="ml-1" /></>,
+    right: <><TeaSet /><UprightSpines size={0.74} flip className="ml-1" /></>,
   },
 ];
 const SORTS = [
