@@ -106,8 +106,18 @@ function Topbar() {
     if (q.trim().length >= 2) navigate(`/discover?q=${encodeURIComponent(q.trim())}`);
   };
 
+  // At the top of a page the bar is clear, so there's no band edge across the background;
+  // once the page scrolls underneath it, it gets a tint to stay readable.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-20 border-b border-transparent bg-oat-100/85 backdrop-blur-md">
+    <header className={cn('sticky top-0 z-20 border-b transition-[background-color,border-color,box-shadow] duration-300', scrolled ? 'border-cocoa/8 bg-oat-100/90 shadow-soft backdrop-blur-md' : 'border-transparent bg-transparent')}>
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-10 lg:py-5">
         <div className="lg:hidden"><Logo compact /></div>
         <form onSubmit={submit} className="relative ml-auto max-w-xl flex-1 lg:ml-0" role="search">
