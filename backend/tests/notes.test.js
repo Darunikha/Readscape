@@ -69,6 +69,32 @@ test('journal entries are dated, kept newest first, and can be edited or deleted
   assert.equal((await all()).length, 1);
 });
 
+test('entries can carry mood tags, with or without words', async () => {
+  const url = `/api/books/${BOOK.olId}/journal`;
+  const tagged = (await api().post(url).set(auth(ann)).send({ body: 'Oh no.', moods: ['Cried', '  Slow   start ', 'cried', '', 7] })).body.entry;
+  assert.deepEqual(tagged.moods, ['Cried', 'Slow start'], 'trimmed, no repeats, only words');
+  const quick = await api().post(url).set(auth(ann)).send({ moods: ['Obsessed'] });
+  assert.equal(quick.status, 201);
+  assert.equal(quick.body.entry.body, '');
+  assert.equal((await api().post(url).set(auth(ann)).send({ body: '', moods: [] })).status, 400);
+  const many = (await api().post(url).set(auth(ann)).send({ moods: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'x'.repeat(50)] })).body.entry;
+  assert.equal(many.moods.length, 6);
+
+  const edited = (await api().patch(`/api/journal/${tagged._id}`).set(auth(ann)).send({ moods: ['Shocked'] })).body.entry;
+  assert.deepEqual(edited.moods, ['Shocked']);
+  assert.equal(edited.body, 'Oh no.');
+  assert.equal((await api().patch(`/api/journal/${quick.body.entry._id}`).set(auth(ann)).send({ moods: [] })).status, 400, 'an entry can’t be emptied');
+
+  const backup = (await api().get('/api/backup').set(auth(ann))).body;
+  assert.ok(backup.journal.some((j) => j.moods.includes('Obsessed') && j.body === ''));
+  const dee = (await api().post('/api/auth/register').send({ username: 'dee', email: 'dee@example.com', password: 'password123' })).body.token;
+  await api().post('/api/backup').set(auth(dee)).send(backup);
+  await api().post('/api/backup').set(auth(dee)).send(backup);
+  const restored = (await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(dee))).body.entries;
+  assert.equal(restored.length, backup.journal.length, 'restoring twice adds nothing extra');
+  for (const e of (await api().get(`/api/books/${BOOK.olId}/notes`).set(auth(ann))).body.entries) await api().delete(`/api/journal/${e._id}`).set(auth(ann));
+});
+
 test('a note written before the journal existed becomes its first entry, exactly once', async () => {
   const user = await mongoose.model('User').findOne({ username: 'ann' });
   const book = await mongoose.model('Book').findOne({ olId: BOOK.olId });

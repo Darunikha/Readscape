@@ -137,7 +137,7 @@ The **Reading stats** page (`/stats`) is worked out live from your shelf, so it 
 
 ## Half stars, notes and quotes
 
-Ratings go up in **half stars** (click the left half of a star for half, the right half for a whole one). On every book page, **My journal & quotes** holds a private journal (as many dated entries as you like, each with an optional page number, so you can record how you felt along the way) and any number of favourite quotes with an optional page number; all your quotes are collected under **Profile → Quotes**. Journal entries and quotes are private: every request is limited to the signed-in reader, and they never appear on a public profile or in the activity feed. They are included in the library backup. Readers' half-star ratings are counted with the whole star above in the rating summary.
+Ratings go up in **half stars** (click the left half of a star for half, the right half for a whole one). On every book page, **My journal & quotes** holds a private journal (as many dated entries as you like, each with an optional page number and mood tags such as "Cried", "Obsessed" or "Slow start" (or your own), so you can record how you felt along the way) and any number of favourite quotes with an optional page number; all your quotes are collected under **Profile → Quotes**. Journal entries and quotes are private: every request is limited to the signed-in reader, and they never appear on a public profile or in the activity feed. They are included in the library backup. Readers' half-star ratings are counted with the whole star above in the rating summary.
 
 ## Author pages
 

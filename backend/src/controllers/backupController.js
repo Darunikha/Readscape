@@ -9,7 +9,7 @@ import { isBookId, validCover } from '../utils/bookIds.js';
 import UserBook, { SHELF_STATUSES } from '../models/UserBook.js';
 import Review from '../models/Review.js';
 import Quote from '../models/Quote.js';
-import JournalEntry from '../models/JournalEntry.js';
+import JournalEntry, { cleanMoods } from '../models/JournalEntry.js';
 import { moveOldNotes } from '../services/journalService.js';
 import CustomShelf from '../models/CustomShelf.js';
 import ReadingChallenge from '../models/ReadingChallenge.js';
@@ -53,7 +53,7 @@ export async function exportLibrary(req, res) {
     reviews: reviews.filter((r) => ref(r.book)).map((r) => ({ olId: ref(r.book), rating: r.rating, body: r.body, spoiler: r.spoiler, createdAt: r.createdAt, updatedAt: r.updatedAt })),
     customShelves: shelves.map((s) => ({ name: s.name, books: s.books.filter((b) => ref(b.book)).map((b) => ({ olId: ref(b.book), addedAt: b.addedAt })) })),
     challenges: challenges.map((c) => ({ year: c.year, target: c.target })),
-    journal: journal.filter((j) => ref(j.book)).map((j) => ({ olId: ref(j.book), body: j.body, page: j.page ?? null, createdAt: j.createdAt, updatedAt: j.updatedAt })),
+    journal: journal.filter((j) => ref(j.book)).map((j) => ({ olId: ref(j.book), body: j.body, moods: j.moods || [], page: j.page ?? null, createdAt: j.createdAt, updatedAt: j.updatedAt })),
     quotes: quotes.filter((q) => ref(q.book)).map((q) => ({ olId: ref(q.book), text: q.text, page: q.page ?? null, createdAt: q.createdAt })),
     following: follows.map((f) => f.following?.username).filter(Boolean),
   });
@@ -152,11 +152,15 @@ export async function importLibrary(req, res) {
     await attempt('journal', async () => {
       const book = books.get(item.olId);
       const body = String(item.body || '').trim().slice(0, 10000);
-      if (!book || !body) return false;
-      if (await JournalEntry.exists({ user: userId, book: book._id, body })) return false; // restoring twice never duplicates
+      const moods = cleanMoods(item.moods);
+      if (!book || (!body && !moods.length)) return false;
+      const written = date(item.createdAt) || date(item.updatedAt);
+      // restoring twice never duplicates; mood-only entries are told apart by when they were written
+      const same = body ? { body } : { body: '', createdAt: written };
+      if (await JournalEntry.exists({ user: userId, book: book._id, ...same })) return false;
       const page = Number.isInteger(item.page) && item.page >= 1 && item.page <= 20000 ? item.page : null;
-      const when = date(item.createdAt) || date(item.updatedAt) || new Date();
-      await new JournalEntry({ user: userId, book: book._id, body, page, createdAt: when, updatedAt: date(item.updatedAt) || when }).save({ timestamps: false });
+      const when = written || new Date();
+      await new JournalEntry({ user: userId, book: book._id, body, moods, page, createdAt: when, updatedAt: date(item.updatedAt) || when }).save({ timestamps: false });
       return true;
     });
   }

@@ -1,6 +1,7 @@
 import Quote, { MAX_QUOTES_PER_BOOK } from '../models/Quote.js';
-import JournalEntry, { MAX_ENTRIES_PER_BOOK } from '../models/JournalEntry.js';
+import JournalEntry, { cleanMoods, MAX_ENTRIES_PER_BOOK } from '../models/JournalEntry.js';
 import { moveOldNotes } from '../services/journalService.js';
+import Book from '../models/Book.js';
 import { getBookByOlId } from '../services/bookService.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 
@@ -9,7 +10,7 @@ import { badRequest, notFound } from '../utils/httpError.js';
  * reader, so nobody else can read, change or even detect them.
  */
 const quoteJson = (q) => ({ _id: q._id, text: q.text, page: q.page ?? null, createdAt: q.createdAt, updatedAt: q.updatedAt });
-const entryJson = (e) => ({ _id: e._id, body: e.body, page: e.page ?? null, createdAt: e.createdAt, updatedAt: e.updatedAt });
+const entryJson = (e) => ({ _id: e._id, body: e.body, moods: e.moods || [], page: e.page ?? null, createdAt: e.createdAt, updatedAt: e.updatedAt });
 
 function cleanPage(value) {
   if (value === undefined || value === null || value === '') return null;
@@ -25,15 +26,19 @@ function cleanText(value) {
   return text;
 }
 
-function cleanBody(value) {
+function cleanBody(value, moods) {
   const body = String(value ?? '').trim();
-  if (!body) throw badRequest('Write something first');
+  // a mood on its own is enough for a quick entry
+  if (!body && !moods.length) throw badRequest('Write something or pick a mood first');
   if (body.length > 10000) throw badRequest('Entries are limited to 10,000 characters');
   return body;
 }
 
+/** The stored book is all that's needed here: writing must never wait on a slow catalogue. */
+const bookFor = async (olId) => (await Book.findOne({ olId })) || getBookByOlId(olId);
+
 export async function getForBook(req, res) {
-  const book = await getBookByOlId(req.params.olId);
+  const book = await bookFor(req.params.olId);
   await moveOldNotes(req.user._id, book._id);
   const [entries, quotes] = await Promise.all([
     JournalEntry.find({ user: req.user._id, book: book._id }).sort({ createdAt: -1 }),
@@ -43,13 +48,14 @@ export async function getForBook(req, res) {
 }
 
 export async function addEntry(req, res) {
-  const book = await getBookByOlId(req.params.olId);
-  const body = cleanBody(req.body?.body);
+  const book = await bookFor(req.params.olId);
+  const moods = cleanMoods(req.body?.moods);
+  const body = cleanBody(req.body?.body, moods);
   const page = cleanPage(req.body?.page);
   if ((await JournalEntry.countDocuments({ user: req.user._id, book: book._id })) >= MAX_ENTRIES_PER_BOOK) {
     throw badRequest(`You can write up to ${MAX_ENTRIES_PER_BOOK} entries per book`);
   }
-  const entry = await JournalEntry.create({ user: req.user._id, book: book._id, body, page });
+  const entry = await JournalEntry.create({ user: req.user._id, book: book._id, body, moods, page });
   res.status(201).json({ entry: entryJson(entry) });
 }
 
@@ -62,7 +68,11 @@ async function ownEntry(req) {
 /** Edits the words or page; the entry keeps the date it was first written. */
 export async function updateEntry(req, res) {
   const entry = await ownEntry(req);
-  if (req.body?.body !== undefined) entry.body = cleanBody(req.body.body);
+  if (req.body?.body !== undefined || req.body?.moods !== undefined) {
+    const moods = req.body.moods !== undefined ? cleanMoods(req.body.moods) : entry.moods;
+    entry.body = cleanBody(req.body.body ?? entry.body, moods);
+    entry.moods = moods;
+  }
   if (req.body?.page !== undefined) entry.page = cleanPage(req.body.page);
   await entry.save();
   res.json({ entry: entryJson(entry) });
@@ -75,7 +85,7 @@ export async function deleteEntry(req, res) {
 }
 
 export async function addQuote(req, res) {
-  const book = await getBookByOlId(req.params.olId);
+  const book = await bookFor(req.params.olId);
   const text = cleanText(req.body?.text);
   const page = cleanPage(req.body?.page);
   if ((await Quote.countDocuments({ user: req.user._id, book: book._id })) >= MAX_QUOTES_PER_BOOK) {

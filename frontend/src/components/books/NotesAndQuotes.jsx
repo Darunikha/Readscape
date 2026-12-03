@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Lock, NotebookPen, Pencil, Quote as QuoteIcon, Trash2 } from 'lucide-react';
+import MoodPicker, { MoodTags } from './MoodPicker';
 import { api } from '../../lib/api';
 import { useApi } from '../../lib/useApi';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -23,20 +24,21 @@ export function QuoteText({ quote, className }) {
 }
 
 /** Writing box with an optional page number, used for journal entries and quotes alike. */
-function WritingForm({ initial, initialText = '', onSave, onCancel, submitLabel, label, placeholder, emptyError, maxLength, rows, textClass }) {
+function WritingForm({ initial, initialText = '', onSave, onCancel, submitLabel, label, placeholder, emptyError, maxLength, rows, textClass, withMoods = false }) {
   const [text, setText] = useState(initialText);
+  const [moods, setMoods] = useState(initial?.moods || []);
   const [page, setPage] = useState(initial?.page ? String(initial.page) : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!text.trim()) { setError(emptyError); return; }
+    if (!text.trim() && !moods.length) { setError(emptyError); return; }
     setBusy(true);
     setError('');
     try {
-      await onSave(text.trim(), page ? Number(page) : null);
-      if (!initial) { setText(''); setPage(''); }
+      await onSave(text.trim(), page ? Number(page) : null, moods);
+      if (!initial) { setText(''); setPage(''); setMoods([]); }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -55,6 +57,7 @@ function WritingForm({ initial, initialText = '', onSave, onCancel, submitLabel,
         aria-label={label}
         className={cn('input resize-y', textClass)}
       />
+      {withMoods && <MoodPicker value={moods} onChange={(m) => { setMoods(m); setError(''); }} />}
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={page}
@@ -74,7 +77,7 @@ function WritingForm({ initial, initialText = '', onSave, onCancel, submitLabel,
   );
 }
 
-const JOURNAL_FIELD = { label: 'Journal entry', placeholder: 'How are you feeling about it right now?', emptyError: 'Write something first', maxLength: 10000, textClass: 'leading-relaxed' };
+const JOURNAL_FIELD = { label: 'Journal entry', placeholder: 'How are you feeling about it right now?', emptyError: 'Write something or pick a mood first', maxLength: 10000, textClass: 'leading-relaxed', withMoods: true };
 const QUOTE_FIELD = { label: 'Quote', placeholder: 'A line you want to keep…', emptyError: 'Write the quote first', maxLength: 1500, textClass: 'font-serif text-[17px] leading-snug italic' };
 
 function ItemActions({ what, onEdit, onDelete }) {
@@ -99,7 +102,7 @@ function Editable({ item, text, field, what, rows, onChange, onDelete, children 
           rows={rows}
           submitLabel="Save"
           onCancel={() => setEditing(false)}
-          onSave={async (value, page) => { await onChange(item, value, page); setEditing(false); }}
+          onSave={async (value, page, moods) => { await onChange(item, value, page, moods); setEditing(false); }}
         />
       </li>
     );
@@ -126,14 +129,14 @@ export default function NotesAndQuotes({ olId }) {
   }, [hash, Boolean(data)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setShowAll(false); }, [olId]);
 
-  const addEntry = async (body, page) => {
-    const { entry } = await api.post(`/books/${olId}/journal`, { body, page });
+  const addEntry = async (body, page, moods) => {
+    const { entry } = await api.post(`/books/${olId}/journal`, { body, page, moods });
     setData((d) => ({ ...d, entries: [entry, ...d.entries] }));
     toast.success('Added to your journal');
   };
 
-  const changeEntry = async (item, body, page) => {
-    const { entry } = await api.patch(`/journal/${item._id}`, { body, page });
+  const changeEntry = async (item, body, page, moods) => {
+    const { entry } = await api.patch(`/journal/${item._id}`, { body, page, moods });
     setData((d) => ({ ...d, entries: d.entries.map((e) => (e._id === item._id ? entry : e)) }));
   };
 
@@ -160,7 +163,7 @@ export default function NotesAndQuotes({ olId }) {
       toast.error(err.message);
     }
   };
-  const deleteEntry = remover('entry', 'entries', '/journal', (e) => e.body);
+  const deleteEntry = remover('entry', 'entries', '/journal', (e) => e.body || e.moods.join(', '));
   const deleteQuote = remover('quote', 'quotes', '/quotes', (q) => q.text);
 
   const entries = data?.entries || [];
@@ -190,7 +193,8 @@ export default function NotesAndQuotes({ olId }) {
                       <p className="text-[12px] font-semibold tracking-wide text-silver-700 uppercase">
                         <time dateTime={e.createdAt}>{entryDate(e.createdAt)}</time>{e.page ? ` · page ${e.page}` : ''}
                       </p>
-                      <p className="mt-1 leading-relaxed break-words whitespace-pre-line text-cocoa-800">{e.body}</p>
+                      <MoodTags moods={e.moods} className="mt-1.5" />
+                      {e.body && <p className="mt-1.5 leading-relaxed break-words whitespace-pre-line text-cocoa-800">{e.body}</p>}
                     </article>
                   </Editable>
                 ))}
