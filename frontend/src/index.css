@@ -115,7 +115,7 @@
 
 @utility section-title { @apply font-serif text-[26px] leading-tight font-semibold text-cocoa; }
 
-@utility eyebrow { @apply text-[11px] font-semibold tracking-[0.16em] text-silver-700 uppercase; }
+@utility eyebrow { @apply text-[11px] font-semibold tracking-[0.16em] text-cocoa-500 uppercase; }
 
 @utility skeleton {
     @apply rounded-lg bg-cocoa-100/70;
