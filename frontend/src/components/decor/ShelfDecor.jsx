@@ -184,7 +184,6 @@ export function AlarmClock({ className }) {
       ))}
       <path d="M50 66L37 57M50 66l17-15" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
       <circle cx="50" cy="66" r="2.6" fill={INK} />
-      <path d="M22 54c3-9 10-16 19-18" stroke={PAPER} strokeWidth="3" strokeLinecap="round" fill="none" opacity=".9" />
     </svg>
   );
 }
