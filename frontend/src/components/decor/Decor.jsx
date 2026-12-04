@@ -37,52 +37,82 @@ export function Sparkle({ className, color = C.cocoaLight }) {
   );
 }
 
-function Blossom({ x, y, r = 4.2, rot = 0 }) {
-  const petals = [0, 72, 144, 216, 288];
+// Soft petal colours: blush, mist and oat, each with a slightly deeper edge.
+const BLUSH = ['#E3C9C0', '#B8958A'];
+const SKY = ['#CFE5EA', '#8BAAB2'];
+const HONEY = ['#F9E1B4', '#C9A46C'];
+
+/** A plump five-petal flower with a golden heart. */
+function Blossom({ x, y, r = 8, rot = 0, tone = BLUSH }) {
+  const [petal, edge] = tone;
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot})`}>
-      {petals.map((a) => (
-        <ellipse key={a} cx="0" cy={-r * 0.95} rx={r * 0.62} ry={r * 0.82} transform={`rotate(${a})`} fill={C.paper} stroke={C.cocoaLight} strokeWidth=".6" />
+      {[0, 72, 144, 216, 288].map((a) => (
+        <g key={a} transform={`rotate(${a})`}>
+          {/* a rounded petal with a tiny notch at its tip */}
+          <path
+            d={`M0 0C${-r * 0.85} ${-r * 0.25} ${-r * 0.8} ${-r * 1.2} ${-r * 0.2} ${-r * 1.08}Q0 ${-r * 0.92} ${r * 0.2} ${-r * 1.08}C${r * 0.8} ${-r * 1.2} ${r * 0.85} ${-r * 0.25} 0 0Z`}
+            fill={petal}
+            stroke={edge}
+            strokeWidth=".55"
+            strokeLinejoin="round"
+          />
+          <path d={`M0 ${-r * 0.36}V${-r * 0.7}`} stroke={C.paper} strokeWidth={r * 0.13} strokeLinecap="round" opacity=".9" />
+        </g>
       ))}
-      <circle r={r * 0.36} fill={C.oat} stroke={C.cocoa} strokeWidth=".5" />
+      <circle r={r * 0.36} fill="#F3CF87" stroke={C.cocoaLight} strokeWidth=".5" />
+      {[[-0.12, -0.08], [0.13, -0.05], [0, 0.14]].map(([dx, dy]) => <circle key={dx} cx={dx * r} cy={dy * r} r={r * 0.065} fill={C.cocoa} opacity=".7" />)}
     </g>
   );
 }
 
-function Leaf({ x, y, rot, s = 1 }) {
+function Bud({ x, y, rot = 0, tone = BLUSH }) {
   return (
-    <path
-      d="M0 0c3-5 9-7 14-6-2 5-8 8-14 6z"
-      transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}
-      fill={C.silver}
-      stroke={C.silverDeep}
-      strokeWidth=".5"
-    />
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+      <path d="M0 3C-4 1-3.4-5 0-6.5 3.4-5 4 1 0 3Z" fill={tone[0]} stroke={tone[1]} strokeWidth=".55" />
+      <path d="M-2.6 1.2C-1 .2 1 .2 2.6 1.2 1.8 3.6-1.8 3.6-2.6 1.2Z" fill={C.silver} />
+    </g>
   );
 }
 
-/** A small botanical sprig with white blossoms and sage (silver veil) leaves. */
+function Leaf({ x, y, rot, s = 1, color = C.silver }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
+      <path d="M0 0C3-7 12-9 17-4 14 3 6 5 0 0Z" fill={color} stroke={C.silverDeep} strokeWidth=".5" strokeLinejoin="round" />
+      <path d="M1 -.3C6-1.5 10-2.5 14.5-3.6" fill="none" stroke={C.paper} strokeWidth=".55" strokeLinecap="round" opacity=".75" />
+    </g>
+  );
+}
+
+/** A little hand-tied posy: plump blossoms, round leaves and a ribbon. */
 export function Sprig({ className, flip }) {
   return (
     <svg viewBox="0 0 80 100" className={cn(className, flip && '-scale-x-100')} aria-hidden>
-      <g fill="none" stroke={C.silverDeep} strokeWidth="1" strokeLinecap="round">
-        <path d="M40 98C40 70 36 48 26 22" />
-        <path d="M39 70c6-10 14-20 26-30" />
-        <path d="M38 55c-6-6-14-10-24-12" />
-        <path d="M33 38c2-8 6-14 12-20" />
+      <g fill="none" stroke={C.silverDeep} strokeWidth="1.15" strokeLinecap="round">
+        <path d="M37 98C40 86 40 80 40 76C40 62 34 42 27 27" />
+        <path d="M40 76C42 58 48 38 55 24" />
+        <path d="M43 98C41 88 40 82 40 76C44 66 52 56 61 49" />
+        <path d="M40 76C35 66 27 57 19 52" />
+        <path d="M40 76C40 66 41 56 42 46" />
+        <path d="M33 40C29 34 21 33 15 31M52 31C57 30 62 25 66 22" />
       </g>
-      <Leaf x={39} y={84} rot={-40} s={1.2} />
-      <Leaf x={40} y={78} rot={200} s={1.1} />
-      <Leaf x={48} y={60} rot={-60} />
-      <Leaf x={30} y={50} rot={190} />
-      <Leaf x={36} y={44} rot={-80} s={0.9} />
-      <Blossom x={26} y={20} r={5} rot={10} />
-      <Blossom x={46} y={17} r={4} rot={30} />
-      <Blossom x={66} y={38} r={4.6} rot={-10} />
-      <Blossom x={13} y={42} r={4} rot={20} />
-      <Blossom x={57} y={48} r={3.2} />
-      <circle cx="35" cy="28" r="1.6" fill={C.paper} stroke={C.cocoaLight} strokeWidth=".6" />
-      <circle cx="20" cy="33" r="1.4" fill={C.paper} stroke={C.cocoaLight} strokeWidth=".6" />
+      <Leaf x={40} y={72} rot={-152} s={1.15} />
+      <Leaf x={40} y={72} rot={-24} s={1.2} color="#A9BDC1" />
+      <Leaf x={35} y={55} rot={-170} s={0.9} color="#A9BDC1" />
+      <Leaf x={45} y={58} rot={-42} s={0.85} />
+      <Leaf x={31} y={37} rot={-100} s={0.7} />
+      <Bud x={15} y={29} rot={-48} />
+      <Bud x={67} y={21} rot={46} tone={SKY} />
+      <Blossom x={42} y={40} r={7} rot={36} tone={HONEY} />
+      <Blossom x={19} y={52} r={7.6} rot={-14} tone={SKY} />
+      <Blossom x={61} y={47} r={8} rot={18} tone={BLUSH} />
+      <Blossom x={55} y={20} r={8.6} rot={-8} tone={SKY} />
+      <Blossom x={27} y={22} r={10.5} rot={8} tone={BLUSH} />
+      <g transform="translate(29.2 71.5) scale(.3)">
+        <path d="M36 20C29 9 13 3 8 9s5 18 28 11zM36 20C43 9 59 3 64 9s-5 18-28 11z" fill="#F9E7C7" stroke={C.cocoa} strokeWidth="2.2" strokeLinejoin="round" />
+        <path d="M33.5 22C30 29 25 39 18 48l5-1 2 4c4-9 8-18 10-27M38.5 22C42 29 47 39 54 48l-5-1-2 4c-4-9-8-18-10-27" fill="#F9E7C7" stroke={C.cocoa} strokeWidth="2.2" strokeLinejoin="round" />
+        <ellipse cx="36" cy="20.5" rx="4.4" ry="5" fill="#F9E7C7" stroke={C.cocoa} strokeWidth="2.2" />
+      </g>
     </svg>
   );
 }
