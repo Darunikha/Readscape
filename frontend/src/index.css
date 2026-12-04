@@ -162,6 +162,27 @@
 }
 @keyframes burn-veil { 0% { opacity: 0; } 12%, 84% { opacity: 1; } 100% { opacity: 0; } }
 
+/* A journal entry being locked away (3.6s): page settles, cover closes, padlock clicks. */
+@keyframes diary-veil { 0% { opacity: 0; } 10%, 86% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes diary-stage {
+  0% { opacity: 0; transform: translateY(26px) scale(0.85); }
+  9%, 86% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(34px) scale(0.7); }
+}
+@keyframes diary-page { 0%, 6% { opacity: 0; transform: translateY(-26px); } 20%, 100% { opacity: 1; transform: translateY(0); } }
+@keyframes diary-cover { 0%, 30% { transform: rotateY(-158deg); } 52%, 100% { transform: rotateY(0deg); } }
+@keyframes diary-strap { 0%, 52% { opacity: 0; transform: scaleX(0); } 60%, 100% { opacity: 1; transform: scaleX(1); } }
+@keyframes diary-lock { 0%, 56% { opacity: 0; transform: translateY(-34px) scale(1.25); } 64%, 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes diary-shackle { 0%, 67% { transform: translateY(-11px); } 71%, 100% { transform: translateY(0); } }
+@keyframes diary-click {
+  0%, 70.5% { transform: translateX(0) rotate(0); }
+  72% { transform: translateX(-5px) rotate(-1.6deg); }
+  74% { transform: translateX(4px) rotate(1.2deg); }
+  76%, 100% { transform: translateX(0) rotate(0); }
+}
+@keyframes diary-sparkle { 0%, 70% { opacity: 0; transform: scale(0); } 76% { opacity: 1; transform: scale(1.35); } 86%, 100% { opacity: 0.85; transform: scale(1); } }
+@keyframes diary-words { 0%, 68% { opacity: 0; transform: translateY(10px); } 76%, 100% { opacity: 1; transform: translateY(0); } }
+
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {

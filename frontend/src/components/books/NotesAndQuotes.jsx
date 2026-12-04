@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Lock, NotebookPen, Pencil, Quote as QuoteIcon, Trash2 } from 'lucide-react';
 import MoodPicker, { MoodTags } from './MoodPicker';
+import JournalLocked, { prefersStillness } from './JournalLocked';
 import { api } from '../../lib/api';
 import { useApi } from '../../lib/useApi';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -121,6 +122,8 @@ export default function NotesAndQuotes({ olId }) {
   const confirm = useConfirm();
   const { data, error, reload, setData } = useApi(`/books/${olId}/notes`, [olId]);
   const [showAll, setShowAll] = useState(false);
+  const [locking, setLocking] = useState(null); // the entry being locked away
+  const unlockScreen = useCallback(() => setLocking(null), []);
   const { hash } = useLocation();
   const top = useRef(null);
   // Arriving from the Quotes tab (…#notes) scrolls here once the section has loaded.
@@ -132,7 +135,8 @@ export default function NotesAndQuotes({ olId }) {
   const addEntry = async (body, page, moods) => {
     const { entry } = await api.post(`/books/${olId}/journal`, { body, page, moods });
     setData((d) => ({ ...d, entries: [entry, ...d.entries] }));
-    toast.success('Added to your journal');
+    if (prefersStillness()) toast.success('Added to your journal');
+    else setLocking({ id: entry._id, text: entry.body || entry.moods.join(', ') });
   };
 
   const changeEntry = async (item, body, page, moods) => {
@@ -171,6 +175,7 @@ export default function NotesAndQuotes({ olId }) {
 
   return (
     <section id="notes" ref={top} className="scroll-mt-24 space-y-5">
+      {locking && <JournalLocked key={locking.id} text={locking.text} onDone={unlockScreen} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <h2 className="section-title">My journal & quotes</h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-mist/70 px-3 py-1 text-[12px] font-medium text-cocoa-600"><Lock className="size-3" /> Only you can see these</span>
